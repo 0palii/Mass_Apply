@@ -40,6 +40,9 @@ const CONFIG = {
   heroTitle: '今天投了',
   unit: '个',
 
+  // 2b. 首页大数字下面那段话：这个工具是干什么的，<br> 是换行
+  mission: '这里只帮你做一件事：不把自己逼太紧，也尽量多投几个。<br>犹豫、怕被拒都很正常，先动手投一个，心情会慢慢跟上来。',
+
   // 3. 每天默认投几个
   defaultGoal: 30,
 
@@ -201,7 +204,8 @@ let JOBS = /*JOBS_START*/{"updated":"","report":"","jobs":[]}/*JOBS_END*/;
 .meter{max-width:520px;margin:18px auto 0;height:12px;border-radius:6px;border:2px solid var(--ink);background:var(--milk);overflow:hidden}
 .meter i{display:block;height:100%;width:0;background:var(--honey);transition:width .4s}
 .hero.compact{padding:12px max(4vw,16px)}
-.hero.compact .l1,.hero.compact .side,.hero.compact .meter{display:none}
+.mission{max-width:760px;margin:clamp(14px,2vw,22px) auto 0;text-align:center;font-size:clamp(16px,1.7vw,19px);line-height:1.6;font-weight:700;text-wrap:balance}
+.hero.compact .l1,.hero.compact .side,.hero.compact .meter,.hero.compact .mission{display:none}
 .hero.compact .in{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
 .hero.compact .mid{display:block}
 .hero.compact .num{font-size:52px}
@@ -218,6 +222,7 @@ let JOBS = /*JOBS_START*/{"updated":"","report":"","jobs":[]}/*JOBS_END*/;
     <p class="side r" id="sideR"></p>
   </div>
   <div class="meter"><i id="bar"></i></div>
+  <p class="mission" id="mission"></p>
   <div class="go-row"><button class="plus" id="plus">投了一个 +1</button><button class="minus" id="minus" aria-label="点错了，减一">−1</button></div>
 </div></header>
 
@@ -263,7 +268,7 @@ li{margin:5px 0}
   <div class="card" id="needSet" hidden style="background:var(--honey)"><h2 class="serif">先花两分钟填一下个人信息</h2><p style="margin:4px 0 12px">选好方向，填上专业和想要的条件，这里就会出现要搜的词和打招呼的话。</p><button class="btn ghost" data-goto="set">去填个人信息</button></div>
   <div class="card">
     <h2 class="serif">① 点进去直接投</h2>
-    <p class="hint" style="margin:0">每个词后面的按钮会直接打开平台上搜好的岗位列表，在里面点进去投就行。点过的会变蓝，明天重新来。</p>
+    <p class="hint" style="margin:0">每个词后面的按钮会直接打开平台上搜好的岗位列表，在里面点进去投就行。</p>
     <form class="srch" id="myForm"><input type="text" id="myQ" placeholder="想搜别的？比如：跨境电商 英语、日语客服" aria-label="自己搜关键词"><button class="btn" type="submit">加进来搜</button></form>
     <div class="pickrow" id="extraPick"></div>
     <div class="pickrow" id="cityPick"></div>
@@ -442,7 +447,7 @@ const CN={'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':
 const num=s=>/^\d+$/.test(s)?+s:(CN[s]||0);
 
 for(const [k,v] of Object.entries(CONFIG.colors))document.documentElement.style.setProperty('--'+k,v);
-$('.l1').textContent=CONFIG.heroTitle;$('.num small').textContent=' '+CONFIG.unit;
+$('.l1').textContent=CONFIG.heroTitle;$('#mission').innerHTML=CONFIG.mission;$('.num small').textContent=' '+CONFIG.unit;
 
 
 /* ---------- 存储（兼容旧版） ---------- */
