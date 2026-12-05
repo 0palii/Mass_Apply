@@ -258,6 +258,8 @@ main{max-width:960px;margin:0 auto;padding:28px max(4vw,16px) 70px}
 .citybtn[aria-pressed=true]{background:var(--ink);color:var(--milk)}
 .srch{display:flex;gap:8px;margin-top:12px}
 .srch input{flex:1}
+#myLive .kwrow{border-top:0;background:var(--milk);border:1.5px dashed var(--gold);border-radius:12px;padding:8px 10px;margin-top:8px}
+#myLive .hint{display:block;margin-top:6px}
 .pickrow{margin-top:10px}
 .pickrow .hint{margin-right:6px}
 .kwrow .x{min-height:40px;padding:0 8px;border:0;background:transparent;color:var(--terre);cursor:pointer;font-size:14px;text-decoration:underline}
@@ -282,7 +284,8 @@ li{margin:5px 0}
   <div class="card">
     <h2 class="serif">① 点进去直接投</h2>
     <p class="hint" style="margin:0">每个词后面的按钮会直接打开平台上搜好的岗位列表，在里面点进去投就行。</p>
-    <form class="srch" id="myForm"><input type="text" id="myQ" placeholder="想搜别的？比如：跨境电商 英语、日语客服" aria-label="自己搜关键词"><button class="btn" type="submit">加进来搜</button></form>
+    <form class="srch" id="myForm"><input type="search" id="myQ" enterkeyhint="done" placeholder="想搜别的？比如：跨境电商 英语、日语客服" aria-label="自己搜关键词"><button class="btn" type="submit">存起来</button></form>
+    <div id="myLive"></div>
     <div class="pickrow" id="extraPick"></div>
     <div class="pickrow" id="cityPick"></div>
     <div id="kw"></div>
@@ -312,7 +315,7 @@ li{margin:5px 0}
 </section>
 
 <style>
-textarea,input[type=text],input[type=number],select{width:100%;background:var(--milk);border:2px solid var(--ink);border-radius:12px;padding:10px 12px;font-weight:600}
+textarea,input[type=text],input[type=search],input[type=number],select{width:100%;background:var(--milk);border:2px solid var(--ink);border-radius:12px;padding:10px 12px;font-weight:600}
 textarea{resize:vertical;min-height:120px}
 .verdict{border:2px solid var(--ink);border-radius:18px;padding:22px;margin-bottom:16px}
 .verdict h2{font-size:clamp(52px,10vw,96px);line-height:1}
@@ -545,8 +548,18 @@ $('#kw').addEventListener('click',async e=>{
   const b=e.target.closest('[data-kw]');if(!b)return;
   try{await navigator.clipboard.writeText(b.dataset.kw);b.textContent='复制好啦'}catch(err){b.textContent='没复制上'}setTimeout(()=>b.textContent='复制词',1500)});
 $('#cityPick').addEventListener('click',e=>{const b=e.target.closest('[data-city]');if(b){pickCity=b.dataset.city;renderGo()}});
-$('#extraPick').addEventListener('click',e=>{const b=e.target.closest('[data-extra]');if(!b)return;const w=b.dataset.extra,i=S.extras.indexOf(w);i<0?S.extras.push(w):S.extras.splice(i,1);save();renderGo()});
-$('#myForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#myQ').value.trim().replace(/\s+/g,' ');if(!v)return;if(!S.myKw.includes(v))S.myKw.unshift(v);$('#myQ').value='';save();renderGo()});
+$('#extraPick').addEventListener('click',e=>{const b=e.target.closest('[data-extra]');if(!b)return;const w=b.dataset.extra,i=S.extras.indexOf(w);i<0?S.extras.push(w):S.extras.splice(i,1);save();renderGo();renderLive()});
+/* 一边输入，一边在搜索框下面出现各平台的按钮，点了就搜；“存起来”才放进下面的列表 */
+const myVal=()=>$('#myQ').value.trim().replace(/\s+/g,' ');
+function renderLive(msg){
+  const v=myVal();
+  $('#myLive').innerHTML=(v?kwRow(v):'')+(msg?`<span class="hint">${esc(msg)}</span>`:'');
+}
+$('#myQ').addEventListener('input',()=>renderLive());
+$('#myLive').addEventListener('click',e=>{const a=e.target.closest('[data-kwlink]');if(a&&!S.kwDone.list.includes(a.dataset.kwlink)){S.kwDone.list.push(a.dataset.kwlink);save();a.classList.add('done')}
+  const b=e.target.closest('[data-kw]');if(b)copyText(b.dataset.kw,b,'复制词')});
+$('#myForm').addEventListener('submit',e=>{e.preventDefault();const v=myVal();if(!v){renderLive('先输入想搜的词');return}
+  if(!S.myKw.includes(v))S.myKw.unshift(v);save();$('#myQ').value='';$('#myQ').blur();renderGo();renderLive(`存好了：「${v}」放在下面“我自己加的”里，以后每天都在。`)});
 async function copyText(t,b,label){try{await navigator.clipboard.writeText(t);b.textContent='复制好啦 ✓'}catch(err){b.textContent='没复制上，请手动复制'}setTimeout(()=>b.textContent=label,2000)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copyText($('#'+b.dataset.copy).textContent,b,'复制')});
 
