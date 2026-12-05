@@ -150,11 +150,24 @@ const CONFIG = {
   // 10. 疑似骗局词：出现一定跳过（保护用，不在个人信息里显示）
   scam: ['押金', '培训费', '保证金', '刷单', '垫付', '先交', '交钱', '办卡', '贷款', '入职费', '服装费'],
 
-  // 11. 最新岗位数据从哪读（按顺序试，都读不到就用文件里自带的那份）
+  // 11. 最新岗位数据从哪读：同时去这些地址读，谁先读到用谁；都读不到就用文件里自带的那份
   //     GitHub Actions 每天北京时间 6:47 左右更新 data/jobs.json
+  //     cdn.jsdelivr.net 在国内经常被挡，所以多放几个镜像碰运气
   dataUrls: [
+    'https://cdn.jsdmirror.com/gh/0palii/Mass_Apply@main/data/jobs.json',
+    'https://gcore.jsdelivr.net/gh/0palii/Mass_Apply@main/data/jobs.json',
+    'https://quantil.jsdelivr.net/gh/0palii/Mass_Apply@main/data/jobs.json',
+    'https://fastly.jsdelivr.net/gh/0palii/Mass_Apply@main/data/jobs.json',
+    'https://testingcf.jsdelivr.net/gh/0palii/Mass_Apply@main/data/jobs.json',
     'https://cdn.jsdelivr.net/gh/0palii/Mass_Apply@main/data/jobs.json',
     'https://raw.githubusercontent.com/0palii/Mass_Apply/main/data/jobs.json'
+  ],
+
+  // 11b. 读 PDF 的工具（pdf.js）去哪加载；用 build.py 打包的版本自带，不用联网
+  pdfjsUrls: [
+    'https://cdn.jsdmirror.com/npm/pdfjs-dist@3.11.174/',
+    'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/',
+    'https://fastly.jsdelivr.net/npm/pdfjs-dist@3.11.174/'
   ],
 
   // 12. 能认出的城市
@@ -400,7 +413,7 @@ label{display:block;font-weight:800;margin:14px 0 6px}
     <textarea id="resume" placeholder="粘贴简历全文……" style="margin-top:10px"></textarea>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
       <label class="btn ghost sm filebtn" for="resumeFile">选 PDF / txt 文件</label><input type="file" id="resumeFile" accept=".pdf,.txt,application/pdf,text/plain" hidden>
-      <span class="hint" id="resumeMsg">Word 简历先另存为 PDF，或者直接复制文字。</span>
+      <span class="hint" id="resumeMsg">Word 简历先另存为 PDF，或者直接复制文字。读不出来的话也直接复制文字。</span>
     </div>
     <p style="margin:12px 0 0" id="resumeSkills"></p>
   </div>
@@ -746,16 +759,23 @@ $('#result').addEventListener('click',e=>{
 
 /* ---------- 官网直投 ---------- */
 let BIG=[],bigF='go',bigN=30,bigSrc='file',bigLoading=true;
+async function getJobs(u){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),10000);
+  try{
+    const r=await fetch(u,{signal:ctl.signal,cache:'no-store'});
+    if(!r.ok)throw new Error(r.status);
+    const d=await r.json();
+    if(!d||!Array.isArray(d.jobs)||!d.jobs.length)throw new Error('empty');
+    return d;
+  }finally{clearTimeout(t)}
+}
 async function loadRemote(){
-  for(const u of CONFIG.dataUrls||[]){
+  /* 所有地址一起试，第一个读到的就用；被挡的地址最多等 10 秒 */
+  const urls=CONFIG.dataUrls||[];
+  if(urls.length){
     try{
-      const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),8000);
-      const r=await fetch(u+'?t='+Date.now().toString().slice(0,-5),{signal:ctl.signal,cache:'no-store'});clearTimeout(t);
-      if(!r.ok)continue;
-      const d=await r.json();
-      if(!d||!Array.isArray(d.jobs)||!d.jobs.length)continue;
+      const d=await new Promise((ok,bad)=>{let left=urls.length;urls.forEach(u=>getJobs(u).then(ok,()=>{if(--left===0)bad()}))});
       if(String(d.updated||'')>=String(JOBS.updated||'')){JOBS=d;bigSrc='net'}
-      break;
     }catch(e){}
   }
   bigLoading=false;BIG=[];
@@ -851,12 +871,30 @@ $('#v-set').addEventListener('input',e=>{
 });
 $('#v-set').addEventListener('change',e=>{const w=e.target.dataset.w;if(w){S.want[w]=e.target.value.trim();if(w==='edu')fillGrades();save();flash();BIG=[]}});
 /* 简历文件：txt 直接读；PDF 用 pdf.js（第一次用时从 jsDelivr 加载） */
-let pdfLib=null;const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
-function loadPdfJs(){
-  if(pdfLib)return Promise.resolve(pdfLib);
-  return new Promise((ok,bad)=>{const sc=document.createElement('script');sc.src=PDFJS+'build/pdf.min.js';
-    sc.onload=()=>{pdfLib=window.pdfjsLib;pdfLib.GlobalWorkerOptions.workerSrc=PDFJS+'build/pdf.worker.min.js';ok(pdfLib)};
-    sc.onerror=()=>bad(new Error('pdf.js 加载失败'));document.head.appendChild(sc)});
+let pdfLib=null,pdfBase='',pdfEmbedded=false;
+const runScript=code=>{const sc=document.createElement('script');sc.textContent=code;document.head.appendChild(sc)};
+const addScript=src=>new Promise((ok,bad)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=bad;document.head.appendChild(sc)});
+/* 打包版里自带的中文 CMap（base64），pdf.js 要用时从这里拿 */
+class EmbeddedCMaps{
+  async fetch({name}){
+    const all=JSON.parse(document.getElementById('pdfjs-cmaps').textContent),b=all[name];
+    if(!b)throw new Error('没有这个 CMap：'+name);
+    return {cMapData:Uint8Array.from(atob(b),c=>c.charCodeAt(0)),compressionType:1};
+  }
+}
+async function loadPdfJs(){
+  if(pdfLib)return pdfLib;
+  const main=document.getElementById('pdfjs-main');
+  if(main){
+    /* 先放 worker：它会挂到 globalThis.pdfjsWorker 上，pdf.js 看到就直接在页面里解析，不再另开线程 */
+    runScript(document.getElementById('pdfjs-worker').textContent);
+    runScript(main.textContent);
+    pdfLib=window.pdfjsLib;pdfEmbedded=true;return pdfLib;
+  }
+  for(const base of CONFIG.pdfjsUrls){
+    try{await addScript(base+'build/pdf.min.js');pdfLib=window.pdfjsLib;pdfBase=base;pdfLib.GlobalWorkerOptions.workerSrc=base+'build/pdf.worker.min.js';return pdfLib}catch(e){}
+  }
+  throw new Error('pdf.js 加载失败');
 }
 $('#resumeFile').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;const msg=$('#resumeMsg');
@@ -864,7 +902,8 @@ $('#resumeFile').addEventListener('change',async e=>{
     let text='';
     if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){
       msg.textContent='正在读 PDF……';
-      const lib=await loadPdfJs(),doc=await lib.getDocument({data:await f.arrayBuffer(),cMapUrl:PDFJS+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS+'standard_fonts/'}).promise;
+      const lib=await loadPdfJs(),data=await f.arrayBuffer();
+      const doc=await lib.getDocument(pdfEmbedded?{data,CMapReaderFactory:EmbeddedCMaps}:{data,cMapUrl:pdfBase+'cmaps/',cMapPacked:true,standardFontDataUrl:pdfBase+'standard_fonts/'}).promise;
       for(let i=1;i<=doc.numPages;i++){const c=await (await doc.getPage(i)).getTextContent();text+=c.items.map(x=>x.str+(x.hasEOL?'\n':'')).join('')+'\n'}
     }else text=await f.text();
     text=text.replace(/[ \t]+\n/g,'\n').trim();
@@ -891,5 +930,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if
 fillSet();renderCount();show(S.dirs.length?'go':'set');loadRemote();
 }
 </script>
+<!--PDFJS_EMBED: build.py 会在这里放入 pdf.js 和中文 CMap，让打包版不联网也能读 PDF-->
 </body>
 </html>
