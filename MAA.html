@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>海投助手</title>
+<style>
+/* VOICE: 温柔地推一把——像朋友在旁边说“再投一个就好”
+   IDEA: 杂志海报式排版：满宽的粗衬线大字，两侧小段文字夹着中间的大数字
+   PICTURE: 首屏是今天的计数；筛岗位时收成一条，让位给结果
+   COLOUR and TYPE: 瓷蓝 #88b8ce，奶白 #fefaf0，咖啡色字 #542916，蜂蜜黄按钮，陶土红只给“跳过”；粗宋体 + 粗黑体
+   LAYOUT: 白色导航条（圆点页签），全宽色块，内容最宽 960px，手机堆叠 */
+:root{color-scheme:light;--milk:#fefaf0;--blue:#88b8ce;--ink:#542916;--gold:#b79858;--terre:#a13a1e;--honey:#f1c166;--line:#e4d9c0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--milk);color:var(--ink);font:600 16px/1.65 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;overflow-x:clip}
+.serif{font-family:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",serif;font-weight:900;letter-spacing:-.02em}
+h1,h2,h3{margin:0;line-height:1.15}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--terre);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>
+/* =====================================================================
+   ★ 想改什么，就改这一块 ★
+   改完保存，浏览器刷新一下就生效。下面的程序部分不用动。
+   ===================================================================== */
+const CONFIG = {
+
+  // 1. 配色
+  colors: {
+    milk:  '#fefaf0',  // 页面底色（奶白）
+    blue:  '#88b8ce',  // 顶部大色块（瓷蓝）
+    ink:   '#542916',  // 文字和描边（浓缩咖啡）
+    gold:  '#b79858',  // 小标签字（土黄）
+    terre: '#a13a1e',  // "跳过"（陶土红）
+    honey: '#f1c166'   // 按钮、进度条、"投！"（蜂蜜黄）
+  },
+
+  // 2. 顶部大字和单位
+  heroTitle: '今天投了',
+  unit: '个',
+
+  // 3. 每天默认投几个
+  defaultGoal: 30,
+
+  // 4. 鼓励的话：按完成比例从高到低（1 = 达标，0.5 = 一半），<br> 是换行
+  cheers: [
+    { at: 2,    right: '今天超厉害，<br>真的可以休息了' },
+    { at: 1,    right: '今天达标啦！<br>去吃点好吃的' },
+    { at: 0.75, right: '马上就到了，<br>再坚持几个' },
+    { at: 0.5,  right: '过半啦！<br>喝口水歇一下' },
+    { at: 0.15, right: '手感来了，<br>继续保持' },
+    { at: 0.01, right: '开了个好头，<br>保持这个节奏' },
+    { at: 0,    right: '先投第一个，<br>就已经开始了' }
+  ],
+
+  // 5. 筛选结果语（随机挑一句）
+  goLines: ['条件都对上了，去吧！', '没问题，放心投。', '合适，别犹豫啦。'],
+  noLines: ['不是你的问题，是它不适合你。下一个！', '跳过它，省下的时间留给更好的。', '这个不用纠结，直接下一个。'],
+
+  // 6. 打招呼模板，可用：{学校} {专业} {亮点} {岗位} {天数} {月数} {到岗}
+  greeting: '您好！我是{学校}{专业}的学生，{亮点}。看到贵司在招{岗位}，我每周可以到岗 {天数} 天，能实习 {月数} 个月以上，{到岗}可以到岗。方便的话想发简历给您看看，谢谢！',
+
+  // 7. "记住这几句"，{目标} 会换成每天目标数
+  rules: [
+    '投出去就是赢了一半。筛过的岗位从上往下投，不用挑。',
+    '要求看着有点高也投，招聘写的往往比实际要求高。',
+    '对上越多的排越前，从上往下投就好。',
+    'HR 没回不是你不好，只是这次没对上，下一个就好。',
+    '今天到 {目标} 个就收工，剩下的时间留给自己。'
+  ],
+
+  // 8. 方向和搜索关键词
+  dirs: {
+    '产品':       ['产品实习', '产品助理', '产品经理实习', 'PM实习'],
+    '运营':       ['运营实习', '用户运营实习', '活动运营实习', '电商运营实习'],
+    '新媒体/内容': ['新媒体实习', '内容运营实习', '小红书运营', '短视频运营实习', '编辑实习'],
+    '市场/品牌':   ['市场实习', '品牌实习', '市场营销实习', '公关实习'],
+    '设计/UI':    ['UI设计实习', '视觉设计实习', '平面设计实习', '交互设计实习'],
+    '视频/剪辑':   ['视频剪辑实习', '后期实习', '短视频编导实习', '摄影实习'],
+    '数据分析':    ['数据分析实习', '商业分析实习', 'BI实习', '数据运营实习'],
+    '开发/技术':   ['前端实习', '后端实习', 'Java实习', '开发实习'],
+    '算法/AI':    ['算法实习', 'AI实习', '大模型实习', 'AIGC实习'],
+    '测试':       ['测试实习', 'QA实习', '测试开发实习'],
+    '游戏':       ['游戏策划实习', '游戏运营实习', '游戏美术实习'],
+    '咨询/研究':   ['咨询实习', '行研实习', '研究助理实习'],
+    '金融':       ['投行实习', '券商实习', '基金实习', '银行实习'],
+    '财务/审计':   ['财务实习', '审计实习', '会计实习', '税务实习'],
+    '人力/HR':    ['HR实习', '招聘实习', '人力资源实习'],
+    '行政/助理':   ['行政实习', '总助实习', '助理实习'],
+    '商务/销售':   ['商务实习', 'BD实习', '销售助理实习', '渠道实习'],
+    '教育':       ['教研实习', '课程设计实习', '助教实习'],
+    '法务':       ['法务实习', '律所实习', '合规实习'],
+    '外贸/跨境':   ['外贸实习', '跨境电商实习', '海外运营实习'],
+    '供应链':      ['供应链实习', '采购实习', '物流实习'],
+    '科研':       ['科研助理', '实验室助理', '研究助理']
+  },
+
+  // 9. "我要的"默认值（第一次打开时用，之后在网页"设置"里改）
+  wantDefaults: {
+    city: '',        // 想去的城市
+    days: '',        // 每周能到岗几天
+    months: '',      // 能实习几个月
+    edu: '本科',      // 学历
+    grad: '',        // 哪一届，如 2027
+    pay: '',         // 日薪期望（元/天）
+    words: '',       // 想做的方向词，出现任意一个才算对口；不填就不限
+    skills: '',      // 我会的技能 / 证书
+    perks: '双休,可转正,弹性,包餐,餐补,房补,导师'  // 想要的福利
+  },
+
+  // 10. 疑似骗局词：出现一定跳过（保护用，不在设置里显示）
+  scam: ['押金', '培训费', '保证金', '刷单', '垫付', '先交', '交钱', '办卡', '贷款', '入职费', '服装费'],
+
+  // 11. 能认出的城市
+  cities: ['北京','上海','广州','深圳','杭州','南京','苏州','成都','武汉','西安','重庆','天津','长沙','郑州','青岛','厦门','合肥','宁波','济南','福州','无锡','大连','沈阳','东莞','佛山','珠海','昆明','哈尔滨','石家庄','南昌','徐州','香港','长春','太原','南宁','贵阳','兰州','海口','温州','常州','南通','嘉兴','绍兴','金华','泉州','惠州','中山']
+};
+/* ============================ 改到这里为止 ============================ */
+</script>
+<script>
+/* 大厂岗位数据：由「抓大厂岗位.py」自动写入，不要手动改 */
+const JOBS = /*JOBS_START*/{"updated":"","report":"","jobs":[]}/*JOBS_END*/;
+</script>
+</head>
+<body>
+<style>
+.nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:2px solid var(--ink)}
+.nav .in{max-width:1240px;margin:0 auto;padding:10px max(4vw,16px);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{min-height:44px;padding:0 12px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;gap:7px;font-weight:700}
+.tabs button::before{content:"";width:13px;height:13px;border-radius:50%;border:2px solid var(--ink);flex:none}
+.tabs button[aria-selected=true]::before{background:var(--ink)}
+.brand{font-size:22px}
+@media(max-width:520px){.brand{display:none}.tabs{width:100%;justify-content:space-between}.tabs button{padding:0 4px;gap:5px;font-size:15px}}
+</style>
+<nav class="nav"><div class="in">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-t="go" aria-selected="false">今天投</button>
+    <button role="tab" data-t="big" aria-selected="false">大厂岗位</button>
+    <button role="tab" data-t="scan" aria-selected="false">筛岗位</button>
+    <button role="tab" data-t="set" aria-selected="false">设置</button>
+  </div>
+  <div class="brand serif">海投助手</div>
+</div></nav>
+
+<style>
+.hero{background:var(--blue);padding:clamp(18px,3vw,36px) max(4vw,16px) clamp(24px,4vw,44px)}
+.hero .in{max-width:1240px;margin:0 auto}
+.l1{font-size:clamp(56px,13vw,170px);line-height:.95;text-align:center;white-space:nowrap}
+.mid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:clamp(12px,3vw,40px)}
+.num{font-size:clamp(96px,22vw,280px);line-height:.9;text-align:center}
+.num small{font-size:.32em;letter-spacing:0}
+.side{font-size:clamp(16px,1.8vw,22px);line-height:1.35;font-weight:700;text-align:center;text-wrap:balance}
+.go-row{display:flex;justify-content:center;gap:12px;margin-top:clamp(16px,2.5vw,28px);flex-wrap:wrap}
+.plus{min-height:58px;padding:0 34px;border-radius:29px;border:2px solid var(--ink);background:var(--honey);font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 var(--ink);transition:transform .1s}
+.plus:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.minus{min-height:58px;padding:0 20px;border-radius:29px;border:2px solid var(--ink);background:transparent;cursor:pointer;font-weight:700}
+.meter{max-width:520px;margin:18px auto 0;height:12px;border-radius:6px;border:2px solid var(--ink);background:var(--milk);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--honey);transition:width .4s}
+.hero.compact{padding:12px max(4vw,16px)}
+.hero.compact .l1,.hero.compact .side,.hero.compact .meter{display:none}
+.hero.compact .in{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
+.hero.compact .mid{display:block}
+.hero.compact .num{font-size:52px}
+.hero.compact .go-row{margin:0}
+.hero.compact .plus,.hero.compact .minus{min-height:48px}
+.hero.compact .num::before{content:"今天 ";font-size:20px;letter-spacing:0}
+@media(max-width:600px){.mid{grid-template-columns:minmax(0,1fr)}.side.r{order:3}.side.l{order:1}.num{order:2}}
+</style>
+<header class="hero" id="hero"><div class="in">
+  <div class="l1 serif"></div>
+  <div class="mid">
+    <p class="side l" id="sideL"></p>
+    <div class="num serif"><span id="today">0</span><small></small></div>
+    <p class="side r" id="sideR"></p>
+  </div>
+  <div class="meter"><i id="bar"></i></div>
+  <div class="go-row"><button class="plus" id="plus">投了一个 +1</button><button class="minus" id="minus" aria-label="点错了，减一">−1</button></div>
+</div></header>
+
+<style>
+main{max-width:960px;margin:0 auto;padding:28px max(4vw,16px) 70px}
+.view[hidden]{display:none}
+.card{background:#fff;border:2px solid var(--ink);border-radius:18px;padding:18px 20px;margin-bottom:16px}
+.card h2{font-size:clamp(24px,3vw,30px);margin-bottom:6px}
+.hint{color:#7a5a3c;font-size:15px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{min-height:42px;padding:0 16px;border-radius:21px;border:2px solid var(--ink);background:var(--milk);cursor:pointer;font-weight:700}
+.chip.done{background:var(--blue)}
+.kwrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1.5px dashed var(--line)}
+.kwrow b{min-width:7.5em;font-size:16px}
+@media(max-width:480px){.kwrow b{min-width:100%}}
+.kwrow a{min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:20px;border:2px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;background:var(--milk)}
+.kwrow a.done{background:var(--blue)}
+.kwrow button.cp{min-height:40px;padding:0 10px;border:0;background:transparent;color:#7a5a3c;cursor:pointer;font-size:14px;text-decoration:underline}
+.citybtn{min-height:38px;padding:0 14px;border-radius:19px;border:2px solid var(--ink);background:transparent;cursor:pointer;font-weight:700;margin:0 6px 6px 0}
+.citybtn[aria-pressed=true]{background:var(--ink);color:var(--milk)}
+.msg{white-space:pre-wrap;background:var(--milk);border:1.5px dashed var(--gold);border-radius:12px;padding:14px;margin:12px 0}
+.btn{min-height:46px;padding:0 20px;border-radius:23px;border:2px solid var(--ink);background:var(--honey);font-weight:800;cursor:pointer}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:40px;padding:0 14px;font-size:15px}
+ol,ul{margin:6px 0;padding-left:22px}
+li{margin:5px 0}
+.dirhead{margin-top:14px;color:var(--gold);font-size:15px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:110px;margin-top:12px}
+.week div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:13px;color:#7a5a3c}
+.week i{display:block;width:70%;background:var(--blue);border:2px solid var(--ink);border-radius:6px 6px 0 0;min-height:4px}
+.week i.hit{background:var(--honey)}
+.week b{color:var(--ink)}
+.two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:720px){.two-col{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main>
+<section class="view" id="v-go">
+  <div class="card" id="needSet" hidden style="background:var(--honey)"><h2 class="serif">先花两分钟填一下设置</h2><p style="margin:4px 0 12px">选好方向和筛选条件，这里就会出现要搜的词和打招呼的话。</p><button class="btn ghost" data-goto="set">去设置</button></div>
+  <div class="card">
+    <h2 class="serif">① 点进去直接投</h2>
+    <p class="hint" style="margin:0">每个词后面的按钮会直接打开平台上搜好的岗位列表，在里面点进去投就行。点过的会变蓝，明天重新来。</p>
+    <div id="cityPick" style="margin-top:10px"></div>
+    <div id="kw"></div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <h2 class="serif">② 拿不准就筛一下</h2>
+      <p style="margin:0 0 12px">把岗位描述复制到「筛岗位」，一次可以贴很多个。它说投就投，说跳过就跳过。</p>
+      <button class="btn" data-goto="scan">去筛岗位</button>
+    </div>
+    <div class="card">
+      <h2 class="serif">③ 打招呼发这段</h2>
+      <p class="hint" style="margin:0">可以在 Boss直聘 的打招呼语设置里设成默认。</p>
+      <div class="msg" id="greet"></div>
+      <button class="btn" data-copy="greet">复制</button>
+    </div>
+  </div>
+  <div class="card" style="background:var(--blue)">
+    <h2 class="serif">记住这几句</h2>
+    <ul id="rules"></ul>
+  </div>
+  <div class="card">
+    <h2 class="serif">这一周</h2>
+    <div class="week" id="week"></div>
+    <p style="margin:10px 0 0" id="total"></p>
+  </div>
+</section>
+
+<style>
+textarea,input[type=text],input[type=number],select{width:100%;background:var(--milk);border:2px solid var(--ink);border-radius:12px;padding:10px 12px;font-weight:600}
+textarea{resize:vertical;min-height:120px}
+.verdict{border:2px solid var(--ink);border-radius:18px;padding:22px;margin-bottom:16px}
+.verdict h2{font-size:clamp(52px,10vw,96px);line-height:1}
+.verdict p{font-size:18px;margin:8px 0 0}
+.verdict.go{background:var(--honey)}
+.verdict.no{background:var(--terre);color:var(--milk)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tag{font-size:14px;padding:3px 12px;border-radius:14px;border:1.5px solid currentColor}
+.tag.w{background:var(--milk);color:var(--ink);border-color:var(--gold)}
+.tag.p{background:#e3f0f5;color:var(--ink);border-color:var(--blue)}
+.summary{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.summary div{flex:1 1 140px;border:2px solid var(--ink);border-radius:18px;padding:14px 18px}
+.summary b{font-size:44px;display:block;line-height:1}
+.row{display:grid;grid-template-columns:86px minmax(0,1fr);border:2px solid var(--ink);border-radius:16px;overflow:hidden;margin-bottom:10px;background:#fff}
+.row .v{display:flex;align-items:center;justify-content:center;font-size:24px}
+.row.go .v{background:var(--honey)}
+.row.no .v{background:var(--terre);color:var(--milk)}
+.row .b{padding:12px 14px}
+.row h3{font-size:17px}
+.row .why{font-size:14px;margin:4px 0 0}
+.row .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row.done{opacity:.55}
+.row .co{font-size:13px;color:#7a5a3c;font-weight:700}
+.row a.go{min-height:40px;display:inline-flex;align-items:center;padding:0 16px;border-radius:20px;border:2px solid var(--ink);background:var(--honey);color:var(--ink);text-decoration:none;font-weight:800;font-size:15px}
+.filterbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+@media(max-width:480px){.row{grid-template-columns:60px minmax(0,1fr)}.row .v{font-size:19px}}
+</style>
+<section class="view" id="v-big" hidden>
+  <div class="card">
+    <h2 class="serif">大公司官网的实习岗位</h2>
+    <p class="hint" style="margin:0" id="bigInfo"></p>
+    <div class="filterbar" style="margin-top:12px">
+      <input type="text" id="bigQ" placeholder="搜岗位名或关键词，比如：运营" style="flex:1 1 220px;width:auto">
+      <select id="bigCo" style="width:auto"></select>
+    </div>
+    <div class="filterbar" id="bigF"></div>
+  </div>
+  <div id="bigList"></div>
+  <div style="text-align:center"><button class="btn ghost" id="bigMore" hidden>再看 30 个</button></div>
+</section>
+
+<section class="view" id="v-scan" hidden>
+  <div class="card">
+    <h2 class="serif">把岗位描述贴进来</h2>
+    <p class="hint" style="margin:0 0 10px">一个也行，很多个也行：多个之间用单独一行 <b>---</b> 隔开。按你在「设置」里定的规则判断。</p>
+    <textarea id="jd" style="min-height:240px" placeholder="粘贴岗位描述……&#10;---&#10;下一个岗位……"></textarea>
+    <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="scanBtn">开始筛</button><button class="btn ghost" id="addSep">插入分隔线</button><button class="btn ghost" id="clearJd">清空</button></div>
+    <p class="hint" style="margin:10px 0 0" id="ruleSum"></p>
+  </div>
+  <div id="result"></div>
+</section>
+
+<style>
+label{display:block;font-weight:800;margin:14px 0 6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
+@media(max-width:480px){.two{grid-template-columns:minmax(0,1fr)}}
+.dirs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.dirs button{min-height:42px;padding:0 14px;border-radius:21px;border:2px solid var(--ink);background:transparent;cursor:pointer;font-weight:700}
+.dirs button[aria-pressed=true]{background:var(--blue)}
+.saved{min-height:1.6em;font-weight:800}
+</style>
+<section class="view" id="v-set" hidden>
+  <div class="card">
+    <h2 class="serif">想做什么</h2>
+    <p class="hint" style="margin:0">可以多选，用来生成「今天投」里的搜索词。选得多，机会就多。</p>
+    <div class="dirs" id="dirs"></div>
+  </div>
+  <div class="card">
+    <h2 class="serif">我要的</h2>
+    <p class="hint" style="margin:0">填你想要的、你有的。符合的就是“投”，对上越多排越前。不填的项就不限。</p>
+    <label for="w-city">想去的城市 <span class="hint">多个用空格隔开；能接受远程就加上“远程”</span></label>
+    <input type="text" id="w-city" data-w="city" placeholder="例如：上海 杭州 远程">
+    <div class="two">
+      <div><label for="w-days">每周能到岗几天</label><input type="number" id="w-days" data-w="days" min="1" max="7" placeholder="例如：4"></div>
+      <div><label for="w-months">能实习几个月</label><input type="number" id="w-months" data-w="months" min="1" max="24" placeholder="例如：6"></div>
+      <div><label for="w-edu">学历</label><select id="w-edu" data-w="edu"><option value="专科">专科在读</option><option value="本科">本科在读</option><option value="硕士">硕士在读</option></select></div>
+      <div><label for="w-grad">哪一届毕业</label><input type="number" id="w-grad" data-w="grad" placeholder="例如：2027"></div>
+      <div><label for="w-pay">日薪期望（元/天）</label><input type="number" id="w-pay" data-w="pay" placeholder="不填就不限"></div>
+    </div>
+    <label for="w-words">想做的方向词 <span class="hint">岗位里出现任意一个才算对口，逗号隔开；不填就不限</span></label>
+    <input type="text" id="w-words" data-w="words" placeholder="例如：运营,新媒体,内容,小红书">
+    <div style="margin-top:8px"><button type="button" class="btn sm ghost" id="fillWords">用上面选的方向自动填</button></div>
+    <label for="w-skills">我会的技能 / 证书 <span class="hint">岗位里提到了就会标出来：你会！</span></label>
+    <input type="text" id="w-skills" data-w="skills" placeholder="例如：PS,剪辑,PR,Excel,六级,Python">
+    <label for="w-perks">想要的福利 <span class="hint">有的话也会标出来</span></label>
+    <input type="text" id="w-perks" data-w="perks">
+    <p class="hint" style="margin:12px 0 0">另外，出现“押金、培训费、保证金、刷单、垫付”这类疑似骗局的词会自动跳过，这是保护你的。</p>
+  </div>
+  <div class="card">
+    <h2 class="serif">每天的目标</h2>
+    <label for="goalIn">每天投几个</label>
+    <input type="number" id="goalIn" min="1" max="300" placeholder="30">
+  </div>
+  <div class="card">
+    <h2 class="serif">介绍一下自己</h2>
+    <p class="hint" style="margin:0">用来自动写打招呼的话。</p>
+    <div class="two">
+      <div><label for="school">学校</label><input type="text" id="school" placeholder="例如：XX大学"></div>
+      <div><label for="major">专业和年级</label><input type="text" id="major" placeholder="例如：新闻学大三"></div>
+    </div>
+    <label for="start">什么时候能到岗</label>
+    <input type="text" id="start" placeholder="例如：随时 / 1 月中旬">
+    <label for="hl">一句话亮点 <span class="hint">最拿得出手的一两件事</span></label>
+    <input type="text" id="hl" placeholder="例如：运营过 1 万粉的小红书账号，会剪辑和 PS">
+  </div>
+  <p class="saved" id="saved"></p>
+  <p class="hint">内容只存在这台设备的浏览器里，不会上传。换手机或清理浏览器数据会丢。</p>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const TODAY=dkey(new Date());
+const words=s=>String(s||'').split(/[,，、;；\n]+/).map(x=>x.trim()).filter(Boolean);
+const list=s=>String(s||'').split(/[\s,，、;；]+/).filter(Boolean);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const CN={'一':1,'二':2,'两':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'十二':12};
+const num=s=>/^\d+$/.test(s)?+s:(CN[s]||0);
+
+for(const [k,v] of Object.entries(CONFIG.colors))document.documentElement.style.setProperty('--'+k,v);
+$('.l1').textContent=CONFIG.heroTitle;$('.num small').textContent=' '+CONFIG.unit;
+
+
+/* ---------- 存储（兼容旧版） ---------- */
+let S={dirs:[],goal:CONFIG.defaultGoal,school:'',major:'',start:'',hl:'',log:{},kwDone:{date:'',list:[]},want:Object.assign({},CONFIG.wantDefaults)};
+try{
+  const v3=JSON.parse(localStorage.getItem('haitou-v3')||'null');
+  if(v3){S=Object.assign(S,v3);S.want=Object.assign({},CONFIG.wantDefaults,v3.want||{})}
+  else{
+    const o=JSON.parse(localStorage.getItem('haitou-v2')||'null')||JSON.parse(localStorage.getItem('haitou-v1')||'null');
+    if(o){['dirs','goal','school','major','start','hl','log'].forEach(k=>{if(o[k]!==undefined)S[k]=o[k]});
+      const r=o.rules||{},g=k=>(r[k]&&r[k].value)||o[k==='city'?'cities':k]||'';
+      ['city','days','months','edu','grad','pay'].forEach(k=>{if(g(k))S.want[k]=g(k)});
+      if(r.must&&r.must.value)S.want.words=r.must.value;if(r.plus&&r.plus.value)S.want.perks=r.plus.value}
+  }
+}catch(e){}
+const save=()=>{try{localStorage.setItem('haitou-v3',JSON.stringify(S))}catch(e){}};
+if(!S.kwDone||S.kwDone.date!==TODAY)S.kwDone={date:TODAY,list:[]};
+const W=k=>String(S.want[k]??'').trim();
+
+/* ---------- 计数和鼓励 ---------- */
+function cheer(n,g){const r=n/g;return (CONFIG.cheers.find(c=>r>=c.at)||CONFIG.cheers[CONFIG.cheers.length-1]).right}
+function renderCount(){
+  const n=S.log[TODAY]||0,g=+S.goal||CONFIG.defaultGoal;
+  $('#today').textContent=n;
+  $('#bar').style.width=Math.min(100,n/g*100)+'%';
+  $('#sideL').innerHTML=`目标 ${g} 个<br>${n>=g?'已经完成啦':'还差 '+(g-n)+' 个'}`;
+  $('#sideR').innerHTML=cheer(n,g);
+  $('#plus').textContent=n>=g?'再投一个 +1':'投了一个 +1';
+  $('#rules').innerHTML=CONFIG.rules.map(x=>'<li>'+esc(x).replace('{目标}',g)+'</li>').join('');
+  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
+  const max=Math.max(g,...days.map(d=>S.log[dkey(d)]||0));
+  $('#week').innerHTML=days.map(d=>{const v=S.log[dkey(d)]||0;return `<div><b>${v}</b><i class="${v>=g?'hit':''}" style="height:${v/max*70}px"></i>${dkey(d)===TODAY?'今天':'周'+'日一二三四五六'[d.getDay()]}</div>`}).join('');
+  const tot=Object.values(S.log).reduce((a,b)=>a+b,0),act=Object.values(S.log).filter(v=>v>0).length;
+  $('#total').textContent=tot?`一共投出去 ${tot} 个，坚持了 ${act} 天。每一个都算数。`:'第一个投出去，这里就会亮起来。';
+}
+function add(k){S.log[TODAY]=Math.max(0,(S.log[TODAY]||0)+k);save();renderCount()}
+$('#plus').addEventListener('click',()=>add(1));
+$('#minus').addEventListener('click',()=>add(-1));
+
+/* ---------- 今天投 ---------- */
+const BOSS_CITY={'北京':'101010100','上海':'101020100','天津':'101030100','重庆':'101040100','广州':'101280100','深圳':'101280600','杭州':'101210100','南京':'101190100','苏州':'101190400','成都':'101270100','武汉':'101200100','西安':'101110100','长沙':'101250100','郑州':'101180100','青岛':'101120200','厦门':'101230200','合肥':'101220100','济南':'101120100','福州':'101230100','沈阳':'101070100','大连':'101070200','宁波':'101210400','无锡':'101190200','东莞':'101281600','佛山':'101280800'};
+let pickCity='';
+function links(k){
+  const c=pickCity,q=encodeURIComponent(k);
+  return [
+    ['Boss直聘',`https://www.zhipin.com/web/geek/job?query=${q}&city=${BOSS_CITY[c]||'100010000'}`],
+    ['实习僧',`https://www.shixiseng.com/interns?keyword=${q}${c&&c!=='远程'?'&city='+encodeURIComponent(c):''}`],
+    ['牛客',`https://www.nowcoder.com/search/job?query=${encodeURIComponent((c&&c!=='远程'?c+' ':'')+k)}`]
+  ];
+}
+function greeting(pos){
+  const m={'学校':S.school||'','专业':S.major||'','亮点':S.hl||'','岗位':pos?'「'+pos+'」':'这个岗位','天数':W('days')||'4','月数':W('months')||'3','到岗':S.start||'随时'};
+  let t=CONFIG.greeting.replace(/\{(.+?)\}/g,(a,k)=>k in m?m[k]:a);
+  if(!S.school&&!S.major)t=t.replace('我是的学生','我是在读学生');
+  return t.replace('，。','。').replace(/，，/g,'，');
+}
+function renderGo(){
+  $('#needSet').hidden=!!S.dirs.length;
+  const cs=list(W('city'));if(!cs.includes(pickCity))pickCity=cs[0]||'';
+  $('#cityPick').innerHTML=cs.length>1?'<span class="hint">在哪个城市搜：</span>'+cs.map(c=>`<button class="citybtn" data-city="${esc(c)}" aria-pressed="${c===pickCity}">${esc(c)}</button>`).join(''):'';
+  $('#kw').innerHTML=S.dirs.length?S.dirs.map(d=>`<div class="dirhead">${esc(d)}</div>${(CONFIG.dirs[d]||[]).map(k=>`<div class="kwrow"><b>${esc(k)}</b>${links(k).map(([n,u])=>{const id=n+'|'+k+'|'+pickCity;return `<a href="${esc(u)}" target="_blank" rel="noopener" data-kwlink="${esc(id)}" class="${S.kwDone.list.includes(id)?'done':''}">${n}</a>`}).join('')}<button class="cp" data-kw="${esc(k)}">复制词</button></div>`).join('')}`).join(''):'<p class="hint">还没选方向，去设置里挑几个吧。</p>';
+  $('#greet').textContent=greeting('');
+}
+$('#kw').addEventListener('click',async e=>{
+  const a=e.target.closest('[data-kwlink]');if(a){const id=a.dataset.kwlink;if(!S.kwDone.list.includes(id)){S.kwDone.list.push(id);save()}a.classList.add('done');return}
+  const b=e.target.closest('[data-kw]');if(!b)return;
+  try{await navigator.clipboard.writeText(b.dataset.kw);b.textContent='复制好啦'}catch(err){b.textContent='没复制上'}setTimeout(()=>b.textContent='复制词',1500)});
+$('#cityPick').addEventListener('click',e=>{const b=e.target.closest('[data-city]');if(b){pickCity=b.dataset.city;renderGo()}});
+async function copyText(t,b,label){try{await navigator.clipboard.writeText(t);b.textContent='复制好啦 ✓'}catch(err){b.textContent='没复制上，请手动复制'}setTimeout(()=>b.textContent=label,2000)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copyText($('#'+b.dataset.copy).textContent,b,'复制')});
+
+/* ---------- 筛选核心 ---------- */
+function salaryPerDay(T){
+  const out=[];
+  for(const m of T.matchAll(/(\d{2,4})\s*(?:[-~～至到]\s*(\d{2,4}))?\s*元?\s*\/\s*(?:天|日)/g))out.push(+(m[2]||m[1]));
+  for(const m of T.matchAll(/(\d{1,2}(?:\.\d)?)\s*(?:[-~～至到]\s*(\d{1,2}(?:\.\d)?))?\s*[kK千]\b/g))out.push(Math.round((+(m[2]||m[1]))*1000/22));
+  for(const m of T.matchAll(/(\d{4,5})\s*(?:[-~～至到]\s*(\d{4,5}))?\s*元?\s*\/\s*月/g))out.push(Math.round((+(m[2]||m[1]))/22));
+  return out.length?Math.max(...out):null;
+}
+function check(t){
+  const T=t.replace(/\s+/g,' '),low=T.toLowerCase();
+  const yes=[],no=[],note=[];
+  const scam=CONFIG.scam.filter(w=>T.includes(w));if(scam.length)no.push(`可能是骗局：出现了「${scam.join('、')}」，正规实习不会让你交钱`);
+  const my=list(W('city'));
+  if(my.length){
+    const remote=/远程|居家|线上办公/.test(T);
+    const found=CONFIG.cities.filter(c=>T.includes(c));
+    const ok=found.filter(c=>my.some(m=>m.includes(c)||c.includes(m)));
+    if(my.includes('远程')&&remote)yes.push('可以远程');
+    else if(ok.length)yes.push('在'+ok[0]);
+    else if(found.length)no.push(`地点在「${found.slice(0,3).join('、')}」，不是你想去的城市`);
+    else note.push('没看出地点，投之前瞄一眼');
+  }
+  if(W('days')){
+    const dm=[...T.matchAll(/(?:每周|一周|周)[^。；;,，\n]{0,6}?(?:至少|最少|不少于)?\s*([1-7一二三四五六七两])\s*(?:天|日)/g)].map(m=>num(m[1])).filter(Boolean);
+    const m2=T.match(/([1-7一二三四五六七])\s*(?:天|日)\s*(?:\/|每)\s*周/);if(m2)dm.push(num(m2[1]));
+    if(dm.length){const need=Math.min(...dm);need>+W('days')?no.push(`要每周去 ${need} 天，你能去 ${W('days')} 天`):yes.push(`每周 ${need} 天，你能去`)}
+  }
+  if(W('months')){
+    const mm=[...T.matchAll(/(?:实习|时长|连续|至少|不少于|保证|最少)[^。；;\n]{0,8}?(\d{1,2}|[一二三四五六七八九十两]|十二)\s*个?\s*月/g)].map(m=>num(m[1])).filter(n=>n>0&&n<=24);
+    if(mm.length){const need=Math.min(...mm);need>+W('months')?no.push(`要实习至少 ${need} 个月，你能实习 ${W('months')} 个月`):yes.push(`实习 ${need} 个月，你可以`)}
+  }
+  if(W('pay')){const p=salaryPerDay(T);if(p!==null)p<+W('pay')?no.push(`薪资最高约 ${p} 元/天，没到你想要的 ${W('pay')}`):yes.push(`薪资约 ${p} 元/天，符合期望`)}
+  const edu=W('edu');
+  if(edu!=='硕士'&&/(?:硕士|研究生)(?:及以上|以上|在读)|仅限硕士|只招硕士/.test(T)&&!/本科及以上|本科或硕士|本硕|本科以上/.test(T))no.push('只招硕士/研究生');
+  else if(edu==='专科'&&/本科及以上|本科以上|全日制本科|统招本科/.test(T))no.push('要求本科及以上');
+  if(W('grad')&&!/不限届|届别不限/.test(T)){
+    const ys=[...new Set([...T.matchAll(/(?:20)?(2\d)\s*届/g)].map(m=>2000+ +m[1]))],mine=+W('grad');
+    if(ys.length)ys.includes(mine)?yes.push(`招 ${mine} 届`):no.push(`招的是 ${ys.join('、')} 届，你是 ${mine} 届`);
+  }
+  const ws=words(W('words'));
+  if(ws.length){const hit=ws.filter(w=>low.includes(w.toLowerCase()));hit.length?yes.push('方向对口：'+hit.slice(0,3).join('、')):no.push(`不是你想做的方向（没出现 ${ws.slice(0,4).join('、')}）`)}
+  const skills=words(W('skills')).filter(w=>low.includes(w.toLowerCase()));
+  const perks=words(W('perks')).filter(w=>T.includes(w));
+  const first=t.split('\n').map(x=>x.trim()).find(x=>x.length>1)||'';
+  const title=first.length<=24?first:first.slice(0,24)+'…';
+  const pos=first.length<=20?first.replace(/[0-9\-~/kK元天薪·]+$/,'').trim():'';
+  return {ok:!no.length,yes,no,note,skills,perks,score:yes.length+skills.length*2+perks.length,title,pos};
+}
+
+/* ---------- 筛岗位界面 ---------- */
+let RES=[],showF='all';
+function ruleSummary(){
+  const parts=[];const my=list(W('city'));
+  if(my.length)parts.push(my.join('、'));if(W('days'))parts.push(`每周 ${W('days')} 天`);if(W('months'))parts.push(`${W('months')} 个月`);
+  if(W('pay'))parts.push(`日薪 ${W('pay')}+`);if(W('grad'))parts.push(`${W('grad')} 届`);if(W('words'))parts.push('方向：'+words(W('words')).slice(0,3).join('、'));
+  $('#ruleSum').innerHTML=parts.length?`按你要的来筛：${esc(parts.join(' · '))}。<a href="#" data-goto="set" style="color:var(--ink)">改一改</a>`:'还没填“我要的”，现在只会挡掉疑似骗局。<a href="#" data-goto="set" style="color:var(--ink)">去填</a>';
+}
+function tagsHTML(r){return `<div class="tags">${r.yes.map(x=>`<span class="tag w">✓ ${esc(x)}</span>`).join('')}${r.skills.length?`<span class="tag p">你会：${esc(r.skills.join('、'))}</span>`:''}${r.perks.map(w=>`<span class="tag p">有${esc(w)}</span>`).join('')}${r.note.map(x=>`<span class="tag w">· ${esc(x)}</span>`).join('')}</div>`}
+function renderResult(){
+  const box=$('#result');if(!RES.length){box.innerHTML='';return}
+  if(RES.length===1){
+    const r=RES[0];
+    box.innerHTML=r.ok?`<div class="verdict go"><h2 class="serif">投！</h2><p>${esc(pick(CONFIG.goLines))}</p>${tagsHTML(r)}</div>
+      <div class="card"><h2 class="serif">打招呼发这段</h2><div class="msg" id="g1"></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-copy="g1">复制</button><button class="btn ghost" data-act="did1">投好了，+1 并清空</button></div></div>`
+      :`<div class="verdict no"><h2 class="serif">跳过</h2><p>${esc(pick(CONFIG.noLines))}</p><ul>${r.no.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div class="card"><button class="btn" data-act="next">清空，筛下一个</button></div>`;
+    if(r.ok)$('#g1').textContent=greeting(r.pos);
+    return;
+  }
+  const go=RES.filter(r=>r.ok).length;
+  const order=RES.map((r,i)=>({r,i})).sort((a,b)=>(b.r.ok-a.r.ok)||(b.r.score-a.r.score)||(a.i-b.i));
+  const shown=order.filter(x=>showF==='all'||(showF==='go'?x.r.ok:!x.r.ok));
+  box.innerHTML=`<div class="summary"><div style="background:var(--honey)"><b class="serif">${go}</b>个可以投</div><div style="background:var(--terre);color:var(--milk)"><b class="serif">${RES.length-go}</b>个跳过</div></div>
+    <p style="margin:0 0 12px">${go?esc(go>=RES.length/2?'一大半都能投，最对口的排在最前面，冲！':'最对口的排在最前面，从上往下投就好。'):'这一批都不太合适，换个关键词再搜一批，不是你的问题。'}</p>
+    <div class="filterbar"><button class="btn sm ${showF==='all'?'':'ghost'}" data-f="all">全部</button><button class="btn sm ${showF==='go'?'':'ghost'}" data-f="go">只看能投的</button><button class="btn sm ${showF==='no'?'':'ghost'}" data-f="no">只看跳过的</button></div>
+    ${shown.map(({r,i})=>`<div class="row ${r.ok?'go':'no'} ${r.done?'done':''}" data-i="${i}"><div class="v serif">${r.ok?'投':'跳过'}</div><div class="b">
+      <h3>${esc(r.title||'第 '+(i+1)+' 个')}</h3>
+      ${r.ok?tagsHTML(r):`<p class="why">差一点：${esc(r.no.join('；'))}</p>`}
+      ${r.ok?`<div class="acts"><button class="btn sm" data-act="copyg">复制打招呼</button><button class="btn sm ghost" data-act="did">${r.done?'已投 ✓':'投好了 +1'}</button></div>`:''}
+    </div></div>`).join('')}`;
+}
+$('#scanBtn').addEventListener('click',()=>{
+  const raw=$('#jd').value.trim();
+  if(raw.length<15){$('#result').innerHTML='<div class="card"><p style="margin:0">内容有点短，把整段岗位描述贴进来试试。</p></div>';return}
+  const parts=raw.split(/^\s*-{3,}\s*$/m).map(x=>x.trim()).filter(x=>x.length>=15);
+  RES=parts.map(check);showF='all';renderResult();
+  $('#result').scrollIntoView({behavior:'smooth',block:'start'});
+});
+$('#addSep').addEventListener('click',()=>{const t=$('#jd');t.value=t.value.replace(/\s*$/,'')+'\n---\n';t.focus();t.selectionStart=t.selectionEnd=t.value.length});
+$('#clearJd').addEventListener('click',()=>{$('#jd').value='';RES=[];renderResult()});
+$('#result').addEventListener('click',e=>{
+  const f=e.target.closest('[data-f]');if(f){showF=f.dataset.f;renderResult();return}
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='did1'){add(1);$('#jd').value='';RES=[];renderResult();window.scrollTo({top:0,behavior:'smooth'});return}
+  if(a==='next'){$('#jd').value='';RES=[];renderResult();$('#jd').focus();return}
+  const i=+b.closest('[data-i]').dataset.i,r=RES[i];
+  if(a==='copyg')copyText(greeting(r.pos),b,'复制打招呼');
+  if(a==='did'&&!r.done){r.done=true;add(1);renderResult()}
+});
+
+/* ---------- 大厂岗位 ---------- */
+let BIG=[],bigF='go',bigN=30;
+function bigCompute(){
+  BIG=JOBS.jobs.map((j,i)=>{const r=check(j.title+'\n工作地点：'+j.city.join(' ')+'\n'+j.text);r.title=j.title;r.pos=j.title.replace(/（.*?）$/,'');return Object.assign(r,{j,i})});
+}
+function renderBig(){
+  const n=JOBS.jobs.length;
+  if(!n){$('#bigInfo').innerHTML='这里还没有岗位数据。需要先运行一次「抓大厂岗位.py」，它会把美团、腾讯、快手官网的实习岗位写进这个网页。';$('#bigList').innerHTML='';$('#bigF').innerHTML='';$('#bigCo').innerHTML='';$('#bigMore').hidden=true;return}
+  if(!BIG.length)bigCompute();
+  const cos=[...new Set(JOBS.jobs.map(j=>j.co))];
+  if(!$('#bigCo').options.length)$('#bigCo').innerHTML='<option value="">全部公司</option>'+cos.map(c=>`<option>${esc(c)}</option>`).join('');
+  const co=$('#bigCo').value,q=$('#bigQ').value.trim().toLowerCase();
+  let L=BIG.filter(r=>(!co||r.j.co===co)&&(!q||(r.j.title+r.j.text).toLowerCase().includes(q)));
+  const go=L.filter(r=>r.ok).length;
+  $('#bigInfo').textContent=`数据更新于 ${JOBS.updated}（${JOBS.report}）。按你在设置里填的“我要的”筛过，对上越多排越前。`;
+  $('#bigF').innerHTML=`<button class="btn sm ${bigF==='go'?'':'ghost'}" data-bf="go">适合你的 ${go}</button><button class="btn sm ${bigF==='all'?'':'ghost'}" data-bf="all">全部 ${L.length}</button>`;
+  if(bigF==='go')L=L.filter(r=>r.ok);
+  L.sort((a,b)=>(b.ok-a.ok)||(b.score-a.score)||(a.i-b.i));
+  const shown=L.slice(0,bigN);
+  $('#bigList').innerHTML=shown.length?shown.map(r=>`<div class="row ${r.ok?'go':'no'} ${r.done?'done':''}" data-bi="${r.i}"><div class="v serif">${r.ok?'投':'跳过'}</div><div class="b">
+    <div class="co">${esc(r.j.co)} · ${esc(r.j.city.join('、'))}</div><h3>${esc(r.j.title)}</h3>
+    ${r.ok?tagsHTML(r):`<p class="why">差一点：${esc(r.no.join('；'))}</p>`}
+    <div class="acts">${/^https:\/\//.test(r.j.url)?`<a class="go" href="${esc(r.j.url)}" target="_blank" rel="noopener">去官网投递 →</a>`:''}<button class="btn sm ghost" data-act="bigcopy">复制打招呼</button><button class="btn sm ghost" data-act="bigdid">${r.done?'已投 ✓':'投好了 +1'}</button></div>
+  </div></div>`).join(''):`<div class="card"><p style="margin:0">${bigF==='go'?'按现在的条件没找到合适的。可以去设置里放宽一点，或者点“全部”看看。':'没有搜到，换个词试试。'}</p></div>`;
+  $('#bigMore').hidden=L.length<=bigN;
+}
+$('#bigQ').addEventListener('input',()=>{bigN=30;renderBig()});
+$('#bigCo').addEventListener('change',()=>{bigN=30;renderBig()});
+$('#bigF').addEventListener('click',e=>{const b=e.target.closest('[data-bf]');if(b){bigF=b.dataset.bf;bigN=30;renderBig()}});
+$('#bigMore').addEventListener('click',()=>{bigN+=30;renderBig()});
+$('#bigList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const r=BIG.find(x=>x.i===+b.closest('[data-bi]').dataset.bi);if(!r)return;
+  if(b.dataset.act==='bigcopy')copyText(greeting(r.pos),b,'复制打招呼');
+  if(b.dataset.act==='bigdid'&&!r.done){r.done=true;add(1);renderBig()}
+});
+
+/* ---------- 设置 ---------- */
+function fillSet(){
+  $('#dirs').innerHTML=Object.keys(CONFIG.dirs).map(d=>`<button data-d="${esc(d)}" aria-pressed="${S.dirs.includes(d)}">${esc(d)}</button>`).join('');
+  document.querySelectorAll('[data-w]').forEach(el=>el.value=S.want[el.dataset.w]??'');
+  ['school','major','start','hl'].forEach(k=>$('#'+k).value=S[k]||'');$('#goalIn').value=S.goal||'';
+}
+let ft;function flash(){$('#saved').textContent='已经帮你存好了 ✓';clearTimeout(ft);ft=setTimeout(()=>$('#saved').textContent='',1800)}
+$('#dirs').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=b.dataset.d,i=S.dirs.indexOf(d);
+  i<0?S.dirs.push(d):S.dirs.splice(i,1);b.setAttribute('aria-pressed',i<0);save();flash()});
+$('#v-set').addEventListener('input',e=>{
+  const w=e.target.dataset.w;if(w)S.want[w]=e.target.value.trim();
+  ['school','major','start','hl'].forEach(k=>S[k]=$('#'+k).value.trim());
+  S.goal=Math.max(1,parseInt($('#goalIn').value)||CONFIG.defaultGoal);save();flash();renderCount();BIG=[];
+});
+$('#v-set').addEventListener('change',e=>{const w=e.target.dataset.w;if(w){S.want[w]=e.target.value.trim();save();flash()}});
+$('#fillWords').addEventListener('click',()=>{
+  if(!S.dirs.length){$('#saved').textContent='先在最上面选几个方向哦';return}
+  const set=new Set();S.dirs.forEach(d=>{d.split('/').forEach(x=>set.add(x.trim()));(CONFIG.dirs[d]||[]).forEach(k=>set.add(k.replace(/实习生?$/,'')))});
+  S.want.words=[...set].filter(x=>x.length>=2).join(',');$('#w-words').value=S.want.words;save();flash()});
+
+/* ---------- 页签 ---------- */
+function show(t){
+  document.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-selected',x.dataset.t===t));
+  document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+t);
+  $('#hero').classList.toggle('compact',t!=='go');
+  if(t==='go')renderGo();if(t==='scan'){ruleSummary();renderResult()}if(t==='big'){BIG=[];renderBig()}
+}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)show(b.dataset.t)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(b){e.preventDefault();show(b.dataset.goto);window.scrollTo({top:0})}});
+
+fillSet();renderCount();show(S.dirs.length?'go':'set');
+}
+</script>
+</body>
+</html>
