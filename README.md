@@ -1,6 +1,6 @@
 # Mass_Apply (海投助手)
 
-A single-file, no-AI job-application helper for a friend applying to internships in mainland China. It runs from one HTML file opened by double-click, keeps all personal data in the browser's `localStorage`, and is fed by a stdlib-only Python scraper that GitHub Actions runs daily at 06:47 Beijing time against the campus-recruiting APIs of Meituan, Tencent and Kuaishou. The first run pulled 967 internship postings (Meituan 224, Tencent 515, Kuaishou 228).
+A single-file job-application helper for a friend applying to internships in mainland China. It runs from one HTML file opened by double-click, keeps all personal data in the browser's `localStorage`, and is fed by a stdlib-only Python scraper that GitHub Actions runs daily at 06:47 Beijing time against the campus-recruiting APIs of Meituan, Tencent and Kuaishou. The first run pulled 967 internship postings (Meituan 224, Tencent 515, Kuaishou 228).
 
 The design goal is behavioural, not technical: help someone apply to as many suitable roles as possible without stalling on anxiety or overthinking. Every screen ends in an action, for example a pre-filled search link, a copyable greeting or a "+1" counter. Wherever possible the page gives a one-word verdict (投 apply / 试试 worth a try / 跳过 skip) instead of a score, because a score like "72" invites second-guessing.
 
@@ -17,7 +17,7 @@ What makes this harder than it looks is the network. The user is in mainland Chi
 
 ## How the verdict works
 
-Rules first, with no model in the loop:
+The current version is rule-based, so the same posting always gets the same verdict and the reason can be shown:
 
 - **Hard skips:** scam vocabulary (押金, 培训费, 刷单, …), wrong city, more days per week or more months than the user can give, pay below the stated floor, master's-only roles, and a graduation-year mismatch.
 - **"试试" (questionable):** the posting requires a major outside the user's major family, or a skill that appears in neither the resume nor the self-reported skills.
@@ -28,8 +28,16 @@ Rules first, with no model in the loop:
 
 - **Salary on the official-sites tab.** The Meituan and Kuaishou list APIs have no salary field; I inspected both response objects directly. Salary is parsed from the description text instead. Only 1 of 967 postings stated a number (200–220 元/天). Everything else shows "not stated".
 - **猎聘 (Liepin) deep link.** 智联 and 前程无忧 search URLs were verified to land on filtered results. The 猎聘 page blanked itself in the test browser, so that link is shipped unverified.
-- **An LLM layer.** Free domestic APIs exist (Zhipu GLM-Flash, iFlytek Spark Lite), but registering needs a mainland phone number for SMS verification. An API key also cannot live in a public static page. If added later, the model would only *extract* fields and the verdict would stay rule-based, so the same posting always gets the same answer.
 - **Chinese PDFs.** pdf.js returned zero text items for a CID-font PDF until CMaps were provided. The self-contained build therefore inlines pdf.js 3.11.174 plus the 33 simplified-Chinese CMaps (base64). The worker runs on the main thread through `globalThis.pdfjsWorker`, so no worker URL is needed from a `file://` page.
+
+## Planned: an LLM extraction layer
+
+The 78-entry lexicon cannot catch phrasings it was not written for. For example, "用 Excel 做周报" is recognised as Excel, but not as data-handling experience. The plan is to add a free domestic model (Zhipu GLM-Flash, with iFlytek Spark Lite as a fallback) in two places:
+
+- **In the daily Action:** extract required and preferred skills, majors, hidden conditions (单休, 抗压, 加班) and salary from each new official posting, with the key stored in GitHub Secrets and results cached by URL so each posting is analysed once.
+- **In the page, with the user's own key:** structure a pasted resume, write a posting-specific greeting, and explain how to close a gap on "试试" postings.
+
+The verdict itself stays rule-based. The model only extracts fields, so a posting does not flip between "apply" and "skip" from one day to the next. This is blocked for now because registering needs SMS verification on a mainland phone number. An API key also cannot live in a public static page, which is why the key goes into Actions or into the user's own browser.
 
 ## Data pipeline
 
