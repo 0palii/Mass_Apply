@@ -56,6 +56,7 @@ const CONFIG = {
 
   // 5. 筛选结果语（随机挑一句）
   goLines: ['条件都对上了，去吧！', '没问题，放心投。', '合适，别犹豫啦。'],
+  tryLines: ['有一两处对不上，看看问号那条，能补上就投。', '不是完全对口，但值得试一下。', '差一点点，投了也不亏。'],
   noLines: ['不是你的问题，是它不适合你。下一个！', '跳过它，省下的时间留给更好的。', '这个不用纠结，直接下一个。'],
 
   // 6. 打招呼模板，可用：{学校} {专业} {亮点} {岗位} {天数} {月数} {到岗}
@@ -70,38 +71,72 @@ const CONFIG = {
     '今天到 {目标} 个就收工，剩下的时间留给自己。'
   ],
 
-  // 8. 方向和搜索关键词
-  dirs: {
-    '产品':       ['产品实习', '产品助理', '产品经理实习', 'PM实习'],
-    '运营':       ['运营实习', '用户运营实习', '活动运营实习', '电商运营实习'],
-    '新媒体/内容': ['新媒体实习', '内容运营实习', '小红书运营', '短视频运营实习', '编辑实习'],
-    '市场/品牌':   ['市场实习', '品牌实习', '市场营销实习', '公关实习'],
-    '设计/UI':    ['UI设计实习', '视觉设计实习', '平面设计实习', '交互设计实习'],
-    '视频/剪辑':   ['视频剪辑实习', '后期实习', '短视频编导实习', '摄影实习'],
-    '数据分析':    ['数据分析实习', '商业分析实习', 'BI实习', '数据运营实习'],
-    '开发/技术':   ['前端实习', '后端实习', 'Java实习', '开发实习'],
-    '算法/AI':    ['算法实习', 'AI实习', '大模型实习', 'AIGC实习'],
-    '测试':       ['测试实习', 'QA实习', '测试开发实习'],
-    '游戏':       ['游戏策划实习', '游戏运营实习', '游戏美术实习'],
-    '咨询/研究':   ['咨询实习', '行研实习', '研究助理实习'],
-    '金融':       ['投行实习', '券商实习', '基金实习', '银行实习'],
-    '财务/审计':   ['财务实习', '审计实习', '会计实习', '税务实习'],
-    '人力/HR':    ['HR实习', '招聘实习', '人力资源实习'],
-    '行政/助理':   ['行政实习', '总助实习', '助理实习'],
-    '商务/销售':   ['商务实习', 'BD实习', '销售助理实习', '渠道实习'],
-    '教育':       ['教研实习', '课程设计实习', '助教实习'],
-    '法务':       ['法务实习', '律所实习', '合规实习'],
-    '外贸/跨境':   ['外贸实习', '跨境电商实习', '海外运营实习'],
-    '供应链':      ['供应链实习', '采购实习', '物流实习'],
-    '科研':       ['科研助理', '实验室助理', '研究助理']
+  // 8. 方向和搜索关键词：按组排，组名只用来分组显示
+  //    想加方向就照着格式加一行；朋友也可以在网页「个人信息」里搜不到时自己加
+  dirGroups: [
+    { name: '电子商务', dirs: {
+      '电商运营':     ['电商运营实习', '淘宝运营实习', '天猫运营实习', '京东运营实习', '拼多多运营实习', '店铺运营实习'],
+      '直播/抖音电商': ['直播运营实习', '抖音电商实习', '直播助理实习', '主播助理', '直播中控', '直播场控'],
+      '跨境电商':     ['跨境电商实习', '亚马逊运营实习', 'TikTok运营实习', 'Shopee运营实习', '独立站运营实习', '速卖通运营实习'],
+      '商品/选品':    ['选品实习', '商品运营实习', '采购助理实习', '买手助理实习'],
+      '电商数据':     ['电商数据分析实习', '数据运营实习', '店铺数据分析'],
+      '电商视觉/美工': ['电商美工实习', '电商设计实习', '详情页设计实习'],
+      '电商客服':     ['电商客服实习', '售后客服实习', '客服实习'],
+      '私域/社群':    ['私域运营实习', '社群运营实习', '用户增长实习'],
+      '外贸/跨境':    ['外贸实习', '外贸业务员实习', '海外运营实习', '跨境物流实习'],
+      '供应链':       ['供应链实习', '采购实习', '物流实习', '仓储管理实习']
+    }},
+    { name: '外语', dirs: {
+      '英语翻译':     ['英语翻译实习', '翻译实习', '笔译实习', '口译实习'],
+      '日语':         ['日语实习', '日语翻译实习', '日语客服实习', '日语运营实习'],
+      '韩语':         ['韩语实习', '韩语翻译实习', '韩语运营实习'],
+      '小语种':       ['法语实习', '德语实习', '西班牙语实习', '俄语实习', '阿拉伯语实习', '葡萄牙语实习', '意大利语实习', '泰语实习', '越南语实习'],
+      '外语+商务':    ['商务英语实习', '海外销售实习', '国际业务实习', '外贸跟单实习'],
+      '海外市场/出海': ['海外市场实习', '海外营销实习', '出海运营实习', '海外社媒运营实习'],
+      '本地化/外语内容': ['本地化实习', '游戏本地化实习', '字幕翻译实习', '外语编辑实习'],
+      '外语教育/留学': ['英语助教实习', '少儿英语实习', '外语教师实习', '留学顾问实习'],
+      '外事/外联':    ['外事实习', '外联实习', '国际交流实习']
+    }},
+    { name: '其他方向', dirs: {
+      '产品':       ['产品实习', '产品助理', '产品经理实习', 'PM实习'],
+      '运营':       ['运营实习', '用户运营实习', '活动运营实习', '内容运营实习'],
+      '新媒体/内容': ['新媒体实习', '小红书运营', '短视频运营实习', '编辑实习'],
+      '文案/策划':   ['文案实习', '策划实习', '创意策划实习'],
+      '市场/品牌':   ['市场实习', '品牌实习', '市场营销实习', '公关实习'],
+      '设计/UI':    ['UI设计实习', '视觉设计实习', '平面设计实习', '交互设计实习'],
+      '视频/剪辑':   ['视频剪辑实习', '后期实习', '短视频编导实习', '摄影实习'],
+      '数据分析':    ['数据分析实习', '商业分析实习', 'BI实习'],
+      '开发/技术':   ['前端实习', '后端实习', 'Java实习', '开发实习'],
+      '算法/AI':    ['算法实习', 'AI实习', '大模型实习', 'AIGC实习'],
+      '测试':       ['测试实习', 'QA实习', '测试开发实习'],
+      '游戏':       ['游戏策划实习', '游戏运营实习', '游戏美术实习'],
+      '咨询/研究':   ['咨询实习', '行研实习', '研究助理实习'],
+      '金融':       ['投行实习', '券商实习', '基金实习', '银行实习'],
+      '财务/审计':   ['财务实习', '审计实习', '会计实习', '税务实习'],
+      '人力/HR':    ['HR实习', '招聘实习', '人力资源实习'],
+      '行政/助理':   ['行政实习', '总助实习', '助理实习'],
+      '商务/销售':   ['商务实习', 'BD实习', '销售助理实习', '渠道实习'],
+      '教育':       ['教研实习', '课程设计实习', '助教实习'],
+      '法务':       ['法务实习', '律所实习', '合规实习'],
+      '酒店/旅游':   ['酒店实习', '旅游策划实习', '会展实习'],
+      '科研':       ['科研助理', '实验室助理', '研究助理']
+    }}
+  ],
+
+  // 8b. 可以和岗位词一起搜的限定词（在「今天投」里点选，会加在搜索词后面）
+  extraWords: {
+    '公司类型': ['外企', '国企', '央企', '事业单位', '上市公司', '世界500强'],
+    '实习条件': ['可转正', '日常实习', '暑期实习', '双休', '远程'],
+    '语言':     ['英语', '日语', '韩语', '小语种']
   },
 
-  // 9. "我要的"默认值（第一次打开时用，之后在网页"设置"里改）
+  // 9. "我要的"默认值（第一次打开时用，之后在网页"个人信息"里改）
   wantDefaults: {
     city: '',        // 想去的城市
     days: '',        // 每周能到岗几天
     months: '',      // 能实习几个月
     edu: '本科',      // 学历
+    grade: '',       // 年级，如 大三 / 研一
     grad: '',        // 哪一届，如 2027
     pay: '',         // 日薪期望（元/天）
     words: '',       // 想做的方向词，出现任意一个才算对口；不填就不限
@@ -109,7 +144,7 @@ const CONFIG = {
     perks: '双休,可转正,弹性,包餐,餐补,房补,导师'  // 想要的福利
   },
 
-  // 10. 疑似骗局词：出现一定跳过（保护用，不在设置里显示）
+  // 10. 疑似骗局词：出现一定跳过（保护用，不在个人信息里显示）
   scam: ['押金', '培训费', '保证金', '刷单', '垫付', '先交', '交钱', '办卡', '贷款', '入职费', '服装费'],
 
   // 11. 最新岗位数据从哪读（按顺序试，都读不到就用文件里自带的那份）
@@ -125,7 +160,7 @@ const CONFIG = {
 /* ============================ 改到这里为止 ============================ */
 </script>
 <script>
-/* 大厂岗位离线兜底数据：由 python3 scraper.py --embed 写入，不要手动改。
+/* 官网直投离线兜底数据：由 python3 scraper.py --embed 写入，不要手动改。
    网页打开时会先去 CONFIG.dataUrls 读最新版，读不到才用这份。 */
 let JOBS = /*JOBS_START*/{"updated":"","report":"","jobs":[]}/*JOBS_END*/;
 </script>
@@ -144,9 +179,9 @@ let JOBS = /*JOBS_START*/{"updated":"","report":"","jobs":[]}/*JOBS_END*/;
 <nav class="nav"><div class="in">
   <div class="tabs" role="tablist">
     <button role="tab" data-t="go" aria-selected="false">今天投</button>
-    <button role="tab" data-t="big" aria-selected="false">大厂岗位</button>
+    <button role="tab" data-t="big" aria-selected="false">官网直投</button>
     <button role="tab" data-t="scan" aria-selected="false">筛岗位</button>
-    <button role="tab" data-t="set" aria-selected="false">设置</button>
+    <button role="tab" data-t="set" aria-selected="false">个人信息</button>
   </div>
   <div class="brand serif">海投助手</div>
 </div></nav>
@@ -203,6 +238,11 @@ main{max-width:960px;margin:0 auto;padding:28px max(4vw,16px) 70px}
 .kwrow button.cp{min-height:40px;padding:0 10px;border:0;background:transparent;color:#7a5a3c;cursor:pointer;font-size:14px;text-decoration:underline}
 .citybtn{min-height:38px;padding:0 14px;border-radius:19px;border:2px solid var(--ink);background:transparent;cursor:pointer;font-weight:700;margin:0 6px 6px 0}
 .citybtn[aria-pressed=true]{background:var(--ink);color:var(--milk)}
+.srch{display:flex;gap:8px;margin-top:12px}
+.srch input{flex:1}
+.pickrow{margin-top:10px}
+.pickrow .hint{margin-right:6px}
+.kwrow .x{min-height:40px;padding:0 8px;border:0;background:transparent;color:var(--terre);cursor:pointer;font-size:14px;text-decoration:underline}
 .msg{white-space:pre-wrap;background:var(--milk);border:1.5px dashed var(--gold);border-radius:12px;padding:14px;margin:12px 0}
 .btn{min-height:46px;padding:0 20px;border-radius:23px;border:2px solid var(--ink);background:var(--honey);font-weight:800;cursor:pointer}
 .btn.ghost{background:transparent}
@@ -220,11 +260,13 @@ li{margin:5px 0}
 </style>
 <main>
 <section class="view" id="v-go">
-  <div class="card" id="needSet" hidden style="background:var(--honey)"><h2 class="serif">先花两分钟填一下设置</h2><p style="margin:4px 0 12px">选好方向和筛选条件，这里就会出现要搜的词和打招呼的话。</p><button class="btn ghost" data-goto="set">去设置</button></div>
+  <div class="card" id="needSet" hidden style="background:var(--honey)"><h2 class="serif">先花两分钟填一下个人信息</h2><p style="margin:4px 0 12px">选好方向，填上专业和想要的条件，这里就会出现要搜的词和打招呼的话。</p><button class="btn ghost" data-goto="set">去填个人信息</button></div>
   <div class="card">
     <h2 class="serif">① 点进去直接投</h2>
     <p class="hint" style="margin:0">每个词后面的按钮会直接打开平台上搜好的岗位列表，在里面点进去投就行。点过的会变蓝，明天重新来。</p>
-    <div id="cityPick" style="margin-top:10px"></div>
+    <form class="srch" id="myForm"><input type="text" id="myQ" placeholder="想搜别的？比如：跨境电商 英语、日语客服" aria-label="自己搜关键词"><button class="btn" type="submit">加进来搜</button></form>
+    <div class="pickrow" id="extraPick"></div>
+    <div class="pickrow" id="cityPick"></div>
     <div id="kw"></div>
   </div>
   <div class="two-col">
@@ -278,11 +320,17 @@ textarea{resize:vertical;min-height:120px}
 .row .co{font-size:13px;color:#7a5a3c;font-weight:700}
 .row a.go{min-height:40px;display:inline-flex;align-items:center;padding:0 16px;border-radius:20px;border:2px solid var(--ink);background:var(--honey);color:var(--ink);text-decoration:none;font-weight:800;font-size:15px}
 .filterbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.lead{margin:2px 0 8px;font-size:20px;font-weight:800}
+.lead mark{background:var(--honey);color:var(--ink);padding:2px 8px;border-radius:6px}
+.verdict.try{background:var(--blue)}
+.row.try .v{background:var(--blue)}
+.tag.q{background:#fff3d6;color:var(--ink);border-color:#d9a43a}
+.row .sal{font-size:14px;margin:2px 0 0}
 @media(max-width:480px){.row{grid-template-columns:60px minmax(0,1fr)}.row .v{font-size:19px}}
 </style>
 <section class="view" id="v-big" hidden>
   <div class="card">
-    <h2 class="serif">大公司官网的实习岗位</h2>
+    <h2 class="serif">直接去官网投递</h2>
     <p class="hint" style="margin:0" id="bigInfo"></p>
     <div class="filterbar" style="margin-top:12px">
       <input type="text" id="bigQ" placeholder="搜岗位名或关键词，比如：运营" style="flex:1 1 220px;width:auto">
@@ -297,7 +345,8 @@ textarea{resize:vertical;min-height:120px}
 <section class="view" id="v-scan" hidden>
   <div class="card">
     <h2 class="serif">把岗位描述贴进来</h2>
-    <p class="hint" style="margin:0 0 10px">一个也行，很多个也行：多个之间用单独一行 <b>---</b> 隔开。按你在「设置」里定的规则判断。</p>
+    <p class="lead"><mark>我能不能投？贴进来，几秒给你答案。</mark></p>
+    <p class="hint" style="margin:0 0 10px">一个也行，很多个也行：多个之间用单独一行 <b>---</b> 隔开。会对照你在「个人信息」里填的条件、专业、技能和简历来判断。</p>
     <textarea id="jd" style="min-height:240px" placeholder="粘贴岗位描述……&#10;---&#10;下一个岗位……"></textarea>
     <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="scanBtn">开始筛</button><button class="btn ghost" id="addSep">插入分隔线</button><button class="btn ghost" id="clearJd">清空</button></div>
     <p class="hint" style="margin:10px 0 0" id="ruleSum"></p>
@@ -313,29 +362,57 @@ label{display:block;font-weight:800;margin:14px 0 6px}
 .dirs button{min-height:42px;padding:0 14px;border-radius:21px;border:2px solid var(--ink);background:transparent;cursor:pointer;font-weight:700}
 .dirs button[aria-pressed=true]{background:var(--blue)}
 .saved{min-height:1.6em;font-weight:800}
+.dirgroup{margin-top:14px;color:var(--gold);font-size:15px;font-weight:800}
+.dirs button.custom{border-style:dashed}
+.filebtn{display:inline-flex;align-items:center;margin:0;font-weight:800}
+.skilltag{display:inline-block;font-size:14px;padding:2px 10px;border-radius:12px;border:1.5px solid var(--blue);background:#e3f0f5;margin:0 4px 4px 0}
 </style>
 <section class="view" id="v-set" hidden>
   <div class="card">
     <h2 class="serif">想做什么</h2>
     <p class="hint" style="margin:0">可以多选，用来生成「今天投」里的搜索词。选得多，机会就多。</p>
-    <div class="dirs" id="dirs"></div>
+    <input type="text" id="dirQ" placeholder="搜一搜，比如：亚马逊、日语、直播、翻译" aria-label="搜方向" style="margin-top:10px">
+    <div id="dirs"></div>
+  </div>
+  <div class="card">
+    <h2 class="serif">我是谁</h2>
+    <p class="hint" style="margin:0">用来写打招呼的话，也用来看岗位要的专业对不对得上。</p>
+    <div class="two">
+      <div><label for="school">学校</label><input type="text" id="school" placeholder="例如：XX大学"></div>
+      <div><label for="major">专业</label><input type="text" id="major" placeholder="例如：电子商务 / 日语"></div>
+      <div><label for="w-edu">学历</label><select id="w-edu" data-w="edu"><option value="专科">专科在读</option><option value="本科">本科在读</option><option value="硕士">硕士在读</option></select></div>
+      <div><label for="w-grade">年级</label><select id="w-grade" data-w="grade"></select></div>
+      <div><label for="w-grad">哪一届毕业</label><input type="number" id="w-grad" data-w="grad" placeholder="例如：2027"></div>
+    </div>
+    <label for="start">什么时候能到岗</label>
+    <input type="text" id="start" placeholder="例如：随时 / 1 月中旬">
+    <label for="hl">一句话亮点 <span class="hint">最拿得出手的一两件事</span></label>
+    <input type="text" id="hl" placeholder="例如：运营过 1 万粉的小红书账号，会剪辑和 PS">
+  </div>
+  <div class="card">
+    <h2 class="serif">我的简历</h2>
+    <p class="hint" style="margin:0">把简历文字整段复制进来，或者选一个 PDF / txt 文件。用来核对岗位要求的技能你有没有。</p>
+    <textarea id="resume" placeholder="粘贴简历全文……" style="margin-top:10px"></textarea>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px">
+      <label class="btn ghost sm filebtn" for="resumeFile">选 PDF / txt 文件</label><input type="file" id="resumeFile" accept=".pdf,.txt,application/pdf,text/plain" hidden>
+      <span class="hint" id="resumeMsg">Word 简历先另存为 PDF，或者直接复制文字。</span>
+    </div>
+    <p style="margin:12px 0 0" id="resumeSkills"></p>
   </div>
   <div class="card">
     <h2 class="serif">我要的</h2>
-    <p class="hint" style="margin:0">填你想要的、你有的。符合的就是“投”，对上越多排越前。不填的项就不限。</p>
+    <p class="hint" style="margin:0">填你想要的。符合的就是“投”，对上越多排越前。不填的项就不限。</p>
     <label for="w-city">想去的城市 <span class="hint">多个用空格隔开；能接受远程就加上“远程”</span></label>
     <input type="text" id="w-city" data-w="city" placeholder="例如：上海 杭州 远程">
     <div class="two">
       <div><label for="w-days">每周能到岗几天</label><input type="number" id="w-days" data-w="days" min="1" max="7" placeholder="例如：4"></div>
       <div><label for="w-months">能实习几个月</label><input type="number" id="w-months" data-w="months" min="1" max="24" placeholder="例如：6"></div>
-      <div><label for="w-edu">学历</label><select id="w-edu" data-w="edu"><option value="专科">专科在读</option><option value="本科">本科在读</option><option value="硕士">硕士在读</option></select></div>
-      <div><label for="w-grad">哪一届毕业</label><input type="number" id="w-grad" data-w="grad" placeholder="例如：2027"></div>
       <div><label for="w-pay">日薪期望（元/天）</label><input type="number" id="w-pay" data-w="pay" placeholder="不填就不限"></div>
     </div>
     <label for="w-words">想做的方向词 <span class="hint">岗位里出现任意一个才算对口，逗号隔开；不填就不限</span></label>
     <input type="text" id="w-words" data-w="words" placeholder="例如：运营,新媒体,内容,小红书">
     <div style="margin-top:8px"><button type="button" class="btn sm ghost" id="fillWords">用上面选的方向自动填</button></div>
-    <label for="w-skills">我会的技能 / 证书 <span class="hint">岗位里提到了就会标出来：你会！</span></label>
+    <label for="w-skills">我会的技能 / 证书 <span class="hint">简历里没写全的在这补；岗位要求的技能会拿它和简历一起核对</span></label>
     <input type="text" id="w-skills" data-w="skills" placeholder="例如：PS,剪辑,PR,Excel,六级,Python">
     <label for="w-perks">想要的福利 <span class="hint">有的话也会标出来</span></label>
     <input type="text" id="w-perks" data-w="perks">
@@ -345,18 +422,6 @@ label{display:block;font-weight:800;margin:14px 0 6px}
     <h2 class="serif">每天的目标</h2>
     <label for="goalIn">每天投几个</label>
     <input type="number" id="goalIn" min="1" max="300" placeholder="30">
-  </div>
-  <div class="card">
-    <h2 class="serif">介绍一下自己</h2>
-    <p class="hint" style="margin:0">用来自动写打招呼的话。</p>
-    <div class="two">
-      <div><label for="school">学校</label><input type="text" id="school" placeholder="例如：XX大学"></div>
-      <div><label for="major">专业和年级</label><input type="text" id="major" placeholder="例如：新闻学大三"></div>
-    </div>
-    <label for="start">什么时候能到岗</label>
-    <input type="text" id="start" placeholder="例如：随时 / 1 月中旬">
-    <label for="hl">一句话亮点 <span class="hint">最拿得出手的一两件事</span></label>
-    <input type="text" id="hl" placeholder="例如：运营过 1 万粉的小红书账号，会剪辑和 PS">
   </div>
   <p class="saved" id="saved"></p>
   <p class="hint">内容只存在这台设备的浏览器里，不会上传。换手机或清理浏览器数据会丢。</p>
@@ -381,7 +446,7 @@ $('.l1').textContent=CONFIG.heroTitle;$('.num small').textContent=' '+CONFIG.uni
 
 
 /* ---------- 存储（兼容旧版） ---------- */
-let S={dirs:[],goal:CONFIG.defaultGoal,school:'',major:'',start:'',hl:'',log:{},kwDone:{date:'',list:[]},want:Object.assign({},CONFIG.wantDefaults)};
+let S={dirs:[],goal:CONFIG.defaultGoal,school:'',major:'',start:'',hl:'',resume:'',myKw:[],extras:[],customDirs:{},log:{},kwDone:{date:'',list:[]},want:Object.assign({},CONFIG.wantDefaults)};
 try{
   const v3=JSON.parse(localStorage.getItem('haitou-v3')||'null');
   if(v3){S=Object.assign(S,v3);S.want=Object.assign({},CONFIG.wantDefaults,v3.want||{})}
@@ -395,6 +460,11 @@ try{
 }catch(e){}
 const save=()=>{try{localStorage.setItem('haitou-v3',JSON.stringify(S))}catch(e){}};
 if(!S.kwDone||S.kwDone.date!==TODAY)S.kwDone={date:TODAY,list:[]};
+['myKw','extras'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});if(!S.customDirs||typeof S.customDirs!=='object')S.customDirs={};
+/* 旧版“专业和年级”写在一起（如“新闻学大三”），拆开 */
+{const m=String(S.major||'').match(/^(.*?)\s*(大[一二三四五]|研[一二三]|专[一二三])$/);if(m&&!S.want.grade){S.major=m[1];S.want.grade=m[2]}}
+const DIRS=()=>{const o={};CONFIG.dirGroups.forEach(g=>Object.assign(o,g.dirs));return Object.assign(o,S.customDirs)};
+const GRADES={'专科':['大一','大二','大三'],'本科':['大一','大二','大三','大四','大五'],'硕士':['研一','研二','研三']};
 const W=k=>String(S.want[k]??'').trim();
 
 /* ---------- 计数和鼓励 ---------- */
@@ -421,15 +491,22 @@ $('#minus').addEventListener('click',()=>add(-1));
 const BOSS_CITY={'北京':'101010100','上海':'101020100','天津':'101030100','重庆':'101040100','广州':'101280100','深圳':'101280600','杭州':'101210100','南京':'101190100','苏州':'101190400','成都':'101270100','武汉':'101200100','西安':'101110100','长沙':'101250100','郑州':'101180100','青岛':'101120200','厦门':'101230200','合肥':'101220100','济南':'101120100','福州':'101230100','沈阳':'101070100','大连':'101070200','宁波':'101210400','无锡':'101190200','东莞':'101281600','佛山':'101280800'};
 let pickCity='';
 function links(k){
-  const c=pickCity,q=encodeURIComponent(k);
+  const c=pickCity==='远程'?'':pickCity;
+  const kw=[k,...S.extras].join(' '),q=encodeURIComponent(kw),qc=encodeURIComponent((c?c+' ':'')+kw);
+  /* Boss、实习僧能按城市筛；其他平台把城市写进搜索词 */
   return [
     ['Boss直聘',`https://www.zhipin.com/web/geek/job?query=${q}&city=${BOSS_CITY[c]||'100010000'}`],
-    ['实习僧',`https://www.shixiseng.com/interns?keyword=${q}${c&&c!=='远程'?'&city='+encodeURIComponent(c):''}`],
-    ['牛客',`https://www.nowcoder.com/search/job?query=${encodeURIComponent((c&&c!=='远程'?c+' ':'')+k)}`]
+    ['实习僧',`https://www.shixiseng.com/interns?keyword=${q}${c?'&city='+encodeURIComponent(c):''}`],
+    ['智联',`https://sou.zhaopin.com/?kw=${qc}`],
+    ['前程无忧',`https://we.51job.com/pc/search?keyword=${qc}`],
+    ['猎聘',`https://www.liepin.com/zhaopin/?key=${qc}`],
+    ['牛客',`https://www.nowcoder.com/search/job?query=${qc}`]
   ];
 }
+const kwRow=(k,mine)=>`<div class="kwrow"><b>${esc(k)}</b>${links(k).map(([n,u])=>{const id=n+'|'+k+'|'+pickCity+'|'+S.extras.join('+');return `<a href="${esc(u)}" target="_blank" rel="noopener" data-kwlink="${esc(id)}" class="${S.kwDone.list.includes(id)?'done':''}">${n}</a>`}).join('')}<button class="cp" data-kw="${esc(k)}">复制词</button>${mine?`<button class="x" data-rmkw="${esc(k)}">删掉</button>`:''}</div>`;
 function greeting(pos){
-  const m={'学校':S.school||'','专业':S.major||'','亮点':S.hl||'','岗位':pos?'「'+pos+'」':'这个岗位','天数':W('days')||'4','月数':W('months')||'3','到岗':S.start||'随时'};
+  const mj=String(S.major||'').trim().replace(/专业$/,'');
+  const m={'学校':S.school||'','专业':(mj?mj+'专业':'')+W('grade'),'亮点':S.hl||'','岗位':pos?'「'+pos+'」':'这个岗位','天数':W('days')||'4','月数':W('months')||'3','到岗':S.start||'随时'};
   let t=CONFIG.greeting.replace(/\{(.+?)\}/g,(a,k)=>k in m?m[k]:a);
   if(!S.school&&!S.major)t=t.replace('我是的学生','我是在读学生');
   return t.replace('，。','。').replace(/，，/g,'，');
@@ -438,16 +515,112 @@ function renderGo(){
   $('#needSet').hidden=!!S.dirs.length;
   const cs=list(W('city'));if(!cs.includes(pickCity))pickCity=cs[0]||'';
   $('#cityPick').innerHTML=cs.length>1?'<span class="hint">在哪个城市搜：</span>'+cs.map(c=>`<button class="citybtn" data-city="${esc(c)}" aria-pressed="${c===pickCity}">${esc(c)}</button>`).join(''):'';
-  $('#kw').innerHTML=S.dirs.length?S.dirs.map(d=>`<div class="dirhead">${esc(d)}</div>${(CONFIG.dirs[d]||[]).map(k=>`<div class="kwrow"><b>${esc(k)}</b>${links(k).map(([n,u])=>{const id=n+'|'+k+'|'+pickCity;return `<a href="${esc(u)}" target="_blank" rel="noopener" data-kwlink="${esc(id)}" class="${S.kwDone.list.includes(id)?'done':''}">${n}</a>`}).join('')}<button class="cp" data-kw="${esc(k)}">复制词</button></div>`).join('')}`).join(''):'<p class="hint">还没选方向，去设置里挑几个吧。</p>';
+  $('#extraPick').innerHTML='<span class="hint">再加个限定词（可多选，会跟在每个词后面一起搜）：</span><br>'+Object.entries(CONFIG.extraWords).map(([g,ws])=>ws.map(w=>`<button class="citybtn" data-extra="${esc(w)}" aria-pressed="${S.extras.includes(w)}">${esc(w)}</button>`).join('')).join('');
+  const D=DIRS();
+  const mine=S.myKw.length?`<div class="dirhead">我自己加的</div>${S.myKw.map(k=>kwRow(k,true)).join('')}`:'';
+  $('#kw').innerHTML=mine+(S.dirs.length?S.dirs.map(d=>`<div class="dirhead">${esc(d)}</div>${(D[d]||[]).map(k=>kwRow(k)).join('')}`).join(''):(mine?'':'<p class="hint">还没选方向，去「个人信息」里挑几个，或者在上面自己搜。</p>'));
   $('#greet').textContent=greeting('');
 }
 $('#kw').addEventListener('click',async e=>{
   const a=e.target.closest('[data-kwlink]');if(a){const id=a.dataset.kwlink;if(!S.kwDone.list.includes(id)){S.kwDone.list.push(id);save()}a.classList.add('done');return}
+  const rm=e.target.closest('[data-rmkw]');if(rm){S.myKw=S.myKw.filter(k=>k!==rm.dataset.rmkw);save();renderGo();return}
   const b=e.target.closest('[data-kw]');if(!b)return;
   try{await navigator.clipboard.writeText(b.dataset.kw);b.textContent='复制好啦'}catch(err){b.textContent='没复制上'}setTimeout(()=>b.textContent='复制词',1500)});
 $('#cityPick').addEventListener('click',e=>{const b=e.target.closest('[data-city]');if(b){pickCity=b.dataset.city;renderGo()}});
+$('#extraPick').addEventListener('click',e=>{const b=e.target.closest('[data-extra]');if(!b)return;const w=b.dataset.extra,i=S.extras.indexOf(w);i<0?S.extras.push(w):S.extras.splice(i,1);save();renderGo()});
+$('#myForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#myQ').value.trim().replace(/\s+/g,' ');if(!v)return;if(!S.myKw.includes(v))S.myKw.unshift(v);$('#myQ').value='';save();renderGo()});
 async function copyText(t,b,label){try{await navigator.clipboard.writeText(t);b.textContent='复制好啦 ✓'}catch(err){b.textContent='没复制上，请手动复制'}setTimeout(()=>b.textContent=label,2000)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)copyText($('#'+b.dataset.copy).textContent,b,'复制')});
+
+/* ---------- 技能词库：[名字, 怎么认, 有了它也算会哪些] ----------
+   岗位描述和简历都用这一张表来认，认出来的名字一样才能比。 */
+const SKILLS=[
+  ['Office',/office|办公软件/i,[]],['Excel',/excel/i,['Office']],['PPT',/\bppt\b|powerpoint|keynote/i,['Office']],['Word',/\bword\b/i,['Office']],
+  ['PS',/photoshop|\bps\b/i,[]],['Illustrator',/illustrator|(?:ps|photoshop)\s*[、，,/和及]\s*ai\b/i,[]],['PR',/premiere|\bpr\b(?!\s*(?:稿|活动|传播|公关))/i,[]],
+  ['AE',/after\s*effects?|\bae\b/i,[]],['C4D',/c4d|cinema\s*4d/i,[]],['Figma',/figma/i,[]],['Sketch',/\bsketch\b/i,[]],['Blender',/blender/i,[]],
+  ['CAD',/\bcad\b/i,[]],['剪映',/剪映/,['剪辑']],['剪辑',/剪辑/,[]],['拍摄',/摄影|拍摄/,[]],
+  ['Python',/python/i,[]],['SQL',/\bsql\b|mysql|hive/i,[]],['R语言',/r语言/i,[]],['SPSS',/spss/i,[]],['Stata',/stata/i,[]],['Tableau',/tableau/i,[]],
+  ['Power BI',/power\s*bi/i,[]],['MATLAB',/matlab/i,[]],['Java',/\bjava\b(?!\s*script)/i,[]],['JavaScript',/javascript|\bjs\b/i,[]],['C++',/c\+\+/i,[]],
+  ['HTML/CSS',/html|\bcss\b/i,[]],['Linux',/linux/i,[]],['Git',/\bgit\b/i,[]],
+  ['英语四级',/cet[-\s]?4|四级/i,[]],['英语六级',/cet[-\s]?6|六级/i,['英语四级','英语沟通']],['英语专四',/专四|tem[-\s]?4/i,['英语四级']],
+  ['英语专八',/专八|tem[-\s]?8/i,['英语专四','英语六级','英语四级','英语沟通']],['雅思',/雅思|ielts/i,['英语六级','英语四级','英语沟通']],['托福',/托福|toefl/i,['英语六级','英语四级','英语沟通']],
+  ['英语沟通',/英[语文][^。；;\n]{0,8}(?:流利|口语|听说|读写|沟通|熟练|良好|优秀|工作语言)|(?:流利|熟练|良好)[^。；;\n]{0,4}英[语文]/,[]],
+  ['日语N1',/\bn1\b|日语一级/i,['日语N2','日语']],['日语N2',/\bn2\b|日语二级/i,['日语']],['日语',/日语|日文/,[]],
+  ['韩语',/韩语|朝鲜语|topik/i,[]],['法语',/法语/,[]],['德语',/德语/,[]],['西班牙语',/西班牙语|西语/,[]],['俄语',/俄语/,[]],['阿拉伯语',/阿拉伯语/,[]],
+  ['淘宝/天猫',/淘宝|天猫/,[]],['京东平台',/京东商家|京东店铺|京东平台/,[]],['拼多多',/拼多多/,[]],['抖店/千川',/抖店|抖音电商|千川/,[]],
+  ['亚马逊',/亚马逊|amazon/i,[]],['Shopee',/shopee|虾皮/i,[]],['Lazada',/lazada/i,[]],['TikTok',/tiktok/i,[]],['独立站',/独立站|shopify/i,[]],['速卖通',/速卖通|aliexpress/i,[]],
+  ['生意参谋',/生意参谋/,[]],['直通车',/直通车/,[]],['SEO/SEM',/\bseo\b|\bsem\b/i,[]],
+  ['驾照',/驾照|驾驶证/,[]],['教师资格证',/教师资格/,[]],['证券从业',/证券从业/,[]],['基金从业',/基金从业/,[]],['CPA',/\bcpa\b|注册会计师/i,[]],
+  ['初级会计',/初级会计/,[]],['法律职业资格',/法律职业资格|法考/,[]],['普通话证',/普通话[^。；;\n]{0,4}(?:二级|一级|甲等|乙等|等级)/,[]]
+];
+/* 专业大类：岗位写的专业和她的专业落在同一类，就算对口 */
+const MAJORS={
+  '商科/电商':['电子商务','电商','市场营销','营销','工商管理','国际贸易','国际经济与贸易','国贸','经济','商务','物流','供应链','贸易','商科','经管','管理'],
+  '外语':['英语','日语','韩语','朝鲜语','法语','德语','西班牙语','西语','俄语','阿拉伯语','意大利语','葡萄牙语','泰语','越南语','翻译','外语','小语种','商务英语','语言'],
+  '计算机':['计算机','软件','人工智能','数据科学','大数据','信息','通信','电子','自动化','网络工程','物联网','理工'],
+  '数学统计':['数学','统计','理工'],
+  '传媒/中文':['新闻','传播','广告','编导','广播电视','新媒体','中文','汉语言','文学','戏剧影视'],
+  '设计/艺术':['设计','美术','视觉','动画','艺术','数字媒体','服装'],
+  '金融/财会':['金融','会计','财务','审计','财政','税务','经济','保险'],
+  '法学':['法学','法律'],
+  '人文社科':['心理','社会学','教育','人力资源','公共管理','行政管理','历史','哲学'],
+  '理工':['机械','土木','化学','生物','材料','能源','电气','理工']
+};
+const MAJOR_WORDS=[...new Set(Object.values(MAJORS).flat())].sort((a,b)=>b.length-a.length);
+/* 只认最长的那个词：“电子商务”里虽然有“电子”，但它不算计算机类 */
+const majorWords=t=>{const ws=MAJOR_WORDS.filter(w=>t.includes(w));return ws.filter(w=>!ws.some(o=>o!==w&&o.includes(w)))};
+const majorGroups=t=>{const ws=majorWords(t);return Object.keys(MAJORS).filter(g=>MAJORS[g].some(w=>ws.includes(w)))};
+/* 一句话的边界：句号、分号、换行，或者“2、”“3.”这种编号 */
+function clauseAt(T,i){
+  const cut=/[。；;！!\n]|\s\d{1,2}\s*[、.．)）]/g;let a=0,b=T.length,m;
+  while((m=cut.exec(T))){if(m.index<i)a=m.index+m[0].length;else{b=m.index;break}}
+  return T.slice(a,b);
+}
+const SOFT=/优先|加分|更佳|者佳|最好|不限/;
+const NEED=/熟悉|熟练|精通|掌握|会使用|能使用|会用|具备|了解|要求|持有|通过|证书|以上|水平|经验|能力|能够|可以|基础/;
+function findSkills(text){
+  const out={};
+  for(const [name,re,also] of SKILLS){const m=re.exec(text);if(m)out[name]={at:m.index,also}}
+  return out;
+}
+/* 她会什么：简历 + 手填技能 + 专业带来的语言 */
+function mySkills(){
+  const src=(S.resume||'')+'\n'+W('skills');
+  const have=new Set();
+  const add=n=>{if(have.has(n))return;have.add(n);const e=SKILLS.find(x=>x[0]===n);if(e)e[2].forEach(add)};
+  Object.keys(findSkills(src)).forEach(add);
+  words(W('skills')).forEach(w=>have.add(w.toLowerCase()));
+  const mj=S.major||'';
+  if(/英语|翻译|商务英语/.test(mj))add('英语沟通');
+  [['日语','日语'],['韩语|朝鲜语','韩语'],['法语','法语'],['德语','德语'],['西班牙语|西语','西班牙语'],['俄语','俄语'],['阿拉伯语','阿拉伯语']].forEach(([r,n])=>{if(new RegExp(r).test(mj))add(n)});
+  return have;
+}
+function skillCheck(T){
+  const found=findSkills(T),have=mySkills(),known=!!(String(S.resume||'').trim()||W('skills'));
+  const hit=[],miss=[],plus=[];
+  for(const [n,{at}] of Object.entries(found)){
+    if(have.has(n)||have.has(n.toLowerCase())){hit.push(n);continue}
+    const c=clauseAt(T,at);
+    if(SOFT.test(c))plus.push(n);else if(NEED.test(c))miss.push(n);
+  }
+  /* “会 Excel”已经覆盖了“会 Office”这种总称，不重复报 */
+  /* 已经报了“日语N2”就不再单独报“日语” */
+  const drop=n=>(n==='Office'&&hit.some(h=>['Excel','PPT','Word'].includes(h)))||(n==='日语'&&miss.some(m=>/^日语N/.test(m)));
+  return {hit,miss:miss.filter(n=>!drop(n)),plus,known};
+}
+function majorCheck(T){
+  const res={need:[],soft:false};
+  if(/专业不限|不限专业|专业背景不限|任何专业|专业无要求/.test(T))return res;
+  for(const m of T.matchAll(/专业/g)){
+    const c=clauseAt(T,m.index);
+    const before=T.slice(Math.max(0,m.index-30),m.index);
+    const ws=majorWords(before);
+    if(!ws.length)continue;
+    ws.forEach(w=>{if(!res.need.includes(w))res.need.push(w)});
+    if(SOFT.test(c))res.soft=true;
+  }
+  return res;
+}
 
 /* ---------- 筛选核心 ---------- */
 function salaryPerDay(T){
@@ -490,12 +663,27 @@ function check(t){
   }
   const ws=words(W('words'));
   if(ws.length){const hit=ws.filter(w=>low.includes(w.toLowerCase()));hit.length?yes.push('方向对口：'+hit.slice(0,3).join('、')):no.push(`不是你想做的方向（没出现 ${ws.slice(0,4).join('、')}）`)}
-  const skills=words(W('skills')).filter(w=>low.includes(w.toLowerCase()));
+  const q=[];
+  /* 专业：岗位明确要了专业、而且不是“优先”，对不上就提出疑问 */
+  const mc=majorCheck(T),mj=String(S.major||'').trim();
+  if(mc.need.length){
+    const mine=majorWords(mj),ok=mj&&(mc.need.some(w=>mine.includes(w)||mj.includes(w)&&!mine.some(o=>o!==w&&o.includes(w)))||majorGroups(mj).some(g=>mc.need.some(w=>MAJORS[g].includes(w))));
+    if(ok)yes.push('专业对口：'+mc.need.slice(0,3).join('、'));
+    else if(!mj)note.push(`岗位要 ${mc.need.slice(0,4).join('、')} 等专业，你还没填专业`);
+    else if(mc.soft)note.push(`${mc.need.slice(0,3).join('、')}专业优先，你是${mj}，不影响投`);
+    else q.push(`专业可能不对口：岗位要 ${mc.need.slice(0,4).join('、')}，你是${mj}`);
+  }
+  /* 技能：岗位要求的技能，在简历和手填技能里找 */
+  const sc=skillCheck(T);
+  if(sc.miss.length)q.push(sc.known?`岗位要求 ${sc.miss.slice(0,4).join('、')}，你的简历和技能里没看到`:`还没导入简历、也没填技能，没法核对：${sc.miss.slice(0,4).join('、')}`);
+  if(sc.plus.length)note.push('加分项：'+sc.plus.slice(0,4).join('、'));
+  const skills=sc.hit;
   const perks=words(W('perks')).filter(w=>T.includes(w));
   const first=t.split('\n').map(x=>x.trim()).find(x=>x.length>1)||'';
   const title=first.length<=24?first:first.slice(0,24)+'…';
   const pos=first.length<=20?first.replace(/[0-9\-~/kK元天薪·]+$/,'').trim():'';
-  return {ok:!no.length,yes,no,note,skills,perks,score:yes.length+skills.length*2+perks.length,title,pos};
+  const lvl=no.length?'no':q.length?'try':'go';
+  return {ok:lvl!=='no',lvl,yes,no,q,note,skills,perks,score:yes.length+skills.length*2+perks.length-q.length*3,title,pos};
 }
 
 /* ---------- 筛岗位界面 ---------- */
@@ -504,26 +692,29 @@ function ruleSummary(){
   const parts=[];const my=list(W('city'));
   if(my.length)parts.push(my.join('、'));if(W('days'))parts.push(`每周 ${W('days')} 天`);if(W('months'))parts.push(`${W('months')} 个月`);
   if(W('pay'))parts.push(`日薪 ${W('pay')}+`);if(W('grad'))parts.push(`${W('grad')} 届`);if(W('words'))parts.push('方向：'+words(W('words')).slice(0,3).join('、'));
-  $('#ruleSum').innerHTML=parts.length?`按你要的来筛：${esc(parts.join(' · '))}。<a href="#" data-goto="set" style="color:var(--ink)">改一改</a>`:'还没填“我要的”，现在只会挡掉疑似骗局。<a href="#" data-goto="set" style="color:var(--ink)">去填</a>';
+  if(S.major)parts.push('专业：'+S.major);
+  const sk=mySkills().size;parts.push(sk?`认出你会 ${sk} 项技能`:'还没导入简历或填技能');
+  $('#ruleSum').innerHTML=`按你的个人信息来筛：${esc(parts.join(' · '))}。<a href="#" data-goto="set" style="color:var(--ink)">去个人信息改</a>`;
 }
-function tagsHTML(r){return `<div class="tags">${r.yes.map(x=>`<span class="tag w">✓ ${esc(x)}</span>`).join('')}${r.skills.length?`<span class="tag p">你会：${esc(r.skills.join('、'))}</span>`:''}${r.perks.map(w=>`<span class="tag p">有${esc(w)}</span>`).join('')}${r.note.map(x=>`<span class="tag w">· ${esc(x)}</span>`).join('')}</div>`}
+const RANK={go:2,try:1,no:0},VLABEL={go:'投',try:'试试',no:'跳过'};
+function tagsHTML(r){return `<div class="tags">${r.q.map(x=>`<span class="tag q">? ${esc(x)}</span>`).join('')}${r.yes.map(x=>`<span class="tag w">✓ ${esc(x)}</span>`).join('')}${r.skills.length?`<span class="tag p">你会：${esc(r.skills.join('、'))}</span>`:''}${r.perks.map(w=>`<span class="tag p">有${esc(w)}</span>`).join('')}${r.note.map(x=>`<span class="tag w">· ${esc(x)}</span>`).join('')}</div>`}
 function renderResult(){
   const box=$('#result');if(!RES.length){box.innerHTML='';return}
   if(RES.length===1){
     const r=RES[0];
-    box.innerHTML=r.ok?`<div class="verdict go"><h2 class="serif">投！</h2><p>${esc(pick(CONFIG.goLines))}</p>${tagsHTML(r)}</div>
+    box.innerHTML=r.ok?`<div class="verdict ${r.lvl}"><h2 class="serif">${r.lvl==='go'?'投！':'可以试试'}</h2><p>${esc(r.lvl==='go'?pick(CONFIG.goLines):pick(CONFIG.tryLines))}</p>${tagsHTML(r)}</div>
       <div class="card"><h2 class="serif">打招呼发这段</h2><div class="msg" id="g1"></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-copy="g1">复制</button><button class="btn ghost" data-act="did1">投好了，+1 并清空</button></div></div>`
       :`<div class="verdict no"><h2 class="serif">跳过</h2><p>${esc(pick(CONFIG.noLines))}</p><ul>${r.no.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div class="card"><button class="btn" data-act="next">清空，筛下一个</button></div>`;
     if(r.ok)$('#g1').textContent=greeting(r.pos);
     return;
   }
-  const go=RES.filter(r=>r.ok).length;
-  const order=RES.map((r,i)=>({r,i})).sort((a,b)=>(b.r.ok-a.r.ok)||(b.r.score-a.r.score)||(a.i-b.i));
+  const go=RES.filter(r=>r.ok).length,tr=RES.filter(r=>r.lvl==='try').length;
+  const order=RES.map((r,i)=>({r,i})).sort((a,b)=>(RANK[b.r.lvl]-RANK[a.r.lvl])||(b.r.score-a.r.score)||(a.i-b.i));
   const shown=order.filter(x=>showF==='all'||(showF==='go'?x.r.ok:!x.r.ok));
-  box.innerHTML=`<div class="summary"><div style="background:var(--honey)"><b class="serif">${go}</b>个可以投</div><div style="background:var(--terre);color:var(--milk)"><b class="serif">${RES.length-go}</b>个跳过</div></div>
-    <p style="margin:0 0 12px">${go?esc(go>=RES.length/2?'一大半都能投，最对口的排在最前面，冲！':'最对口的排在最前面，从上往下投就好。'):'这一批都不太合适，换个关键词再搜一批，不是你的问题。'}</p>
-    <div class="filterbar"><button class="btn sm ${showF==='all'?'':'ghost'}" data-f="all">全部</button><button class="btn sm ${showF==='go'?'':'ghost'}" data-f="go">只看能投的</button><button class="btn sm ${showF==='no'?'':'ghost'}" data-f="no">只看跳过的</button></div>
-    ${shown.map(({r,i})=>`<div class="row ${r.ok?'go':'no'} ${r.done?'done':''}" data-i="${i}"><div class="v serif">${r.ok?'投':'跳过'}</div><div class="b">
+  box.innerHTML=`<div class="summary"><div style="background:var(--honey)"><b class="serif">${go-tr}</b>个直接投</div><div style="background:var(--blue)"><b class="serif">${tr}</b>个可以试试</div><div style="background:var(--terre);color:var(--milk)"><b class="serif">${RES.length-go}</b>个跳过</div></div>
+    <p style="margin:0 0 12px">${go?esc((go>=RES.length/2?'一大半都能投，最对口的排在最前面，冲！':'最对口的排在最前面，从上往下投就好。')+(tr?'“试试”的是有一两处对不上，看一眼问号那条，觉得能补上就投。':'')):'这一批都不太合适，换个关键词再搜一批，不是你的问题。'}</p>
+    <div class="filterbar"><button class="btn sm ${showF==='all'?'':'ghost'}" data-f="all">全部</button><button class="btn sm ${showF==='go'?'':'ghost'}" data-f="go">只看能投和试试的</button><button class="btn sm ${showF==='no'?'':'ghost'}" data-f="no">只看跳过的</button></div>
+    ${shown.map(({r,i})=>`<div class="row ${r.lvl} ${r.done?'done':''}" data-i="${i}"><div class="v serif">${VLABEL[r.lvl]}</div><div class="b">
       <h3>${esc(r.title||'第 '+(i+1)+' 个')}</h3>
       ${r.ok?tagsHTML(r):`<p class="why">差一点：${esc(r.no.join('；'))}</p>`}
       ${r.ok?`<div class="acts"><button class="btn sm" data-act="copyg">复制打招呼</button><button class="btn sm ghost" data-act="did">${r.done?'已投 ✓':'投好了 +1'}</button></div>`:''}
@@ -548,7 +739,7 @@ $('#result').addEventListener('click',e=>{
   if(a==='did'&&!r.done){r.done=true;add(1);renderResult()}
 });
 
-/* ---------- 大厂岗位 ---------- */
+/* ---------- 官网直投 ---------- */
 let BIG=[],bigF='go',bigN=30,bigSrc='file',bigLoading=true;
 async function loadRemote(){
   for(const u of CONFIG.dataUrls||[]){
@@ -565,6 +756,14 @@ async function loadRemote(){
   bigLoading=false;BIG=[];
   if(!$('#v-big').hidden)renderBig();
 }
+/* 官网接口没有薪资字段（美团、快手的接口已核对），只能从描述里找 */
+function salaryText(j){
+  const t=j.text||'';
+  const m=t.match(/(?:日薪|薪资|实习薪资|薪酬)?[：:\s]*(\d{2,4}\s*(?:[-~～至到]\s*\d{2,4})?\s*元?\s*\/\s*(?:天|日))/)||t.match(/(\d{1,2}(?:\.\d)?\s*[-~～]\s*\d{1,2}(?:\.\d)?\s*[kK]\b)/)||t.match(/(\d{4,5}\s*(?:[-~～至到]\s*\d{4,5})?\s*元?\s*\/\s*月)/);
+  if(m)return '薪资：'+m[1].replace(/\s+/g,'');
+  if(/薪资面议|面议/.test(t))return '薪资：面议';
+  return '薪资：官网没写，面试时可以问';
+}
 function bigCompute(){
   BIG=JOBS.jobs.map((j,i)=>{const r=check(j.title+'\n工作地点：'+j.city.join(' ')+'\n'+j.text);r.title=j.title;r.pos=j.title.replace(/（.*?）$/,'');return Object.assign(r,{j,i})});
 }
@@ -577,16 +776,16 @@ function renderBig(){
   const co=$('#bigCo').value,q=$('#bigQ').value.trim().toLowerCase();
   let L=BIG.filter(r=>(!co||r.j.co===co)&&(!q||(r.j.title+r.j.text).toLowerCase().includes(q)));
   const go=L.filter(r=>r.ok).length;
-  $('#bigInfo').textContent=`数据更新于北京时间 ${JOBS.updated}（${JOBS.report}）${bigSrc==='net'?'':'，这是网页自带的旧数据，联网后会自动换成最新的'}。按你在设置里填的“我要的”筛过，对上越多排越前。`;
+  $('#bigInfo').textContent=`这些是公司官网上正在招的实习，点“去官网投递”直接进投递页。数据更新于北京时间 ${JOBS.updated}（${JOBS.report}）${bigSrc==='net'?'':'，这是网页自带的旧数据，联网后会自动换成最新的'}。按你的个人信息筛过，对上越多排越前。`;
   $('#bigF').innerHTML=`<button class="btn sm ${bigF==='go'?'':'ghost'}" data-bf="go">适合你的 ${go}</button><button class="btn sm ${bigF==='all'?'':'ghost'}" data-bf="all">全部 ${L.length}</button>`;
   if(bigF==='go')L=L.filter(r=>r.ok);
-  L.sort((a,b)=>(b.ok-a.ok)||(b.score-a.score)||(a.i-b.i));
+  L.sort((a,b)=>(RANK[b.lvl]-RANK[a.lvl])||(b.score-a.score)||(a.i-b.i));
   const shown=L.slice(0,bigN);
-  $('#bigList').innerHTML=shown.length?shown.map(r=>`<div class="row ${r.ok?'go':'no'} ${r.done?'done':''}" data-bi="${r.i}"><div class="v serif">${r.ok?'投':'跳过'}</div><div class="b">
-    <div class="co">${esc(r.j.co)} · ${esc(r.j.city.join('、'))}</div><h3>${esc(r.j.title)}</h3>
+  $('#bigList').innerHTML=shown.length?shown.map(r=>`<div class="row ${r.lvl} ${r.done?'done':''}" data-bi="${r.i}"><div class="v serif">${VLABEL[r.lvl]}</div><div class="b">
+    <div class="co">${esc(r.j.co)} · ${esc(r.j.city.join('、'))}</div><h3>${esc(r.j.title)}</h3><p class="sal">${esc(salaryText(r.j))}</p>
     ${r.ok?tagsHTML(r):`<p class="why">差一点：${esc(r.no.join('；'))}</p>`}
     <div class="acts">${/^https:\/\//.test(r.j.url)?`<a class="go" href="${esc(r.j.url)}" target="_blank" rel="noopener">去官网投递 →</a>`:''}<button class="btn sm ghost" data-act="bigcopy">复制打招呼</button><button class="btn sm ghost" data-act="bigdid">${r.done?'已投 ✓':'投好了 +1'}</button></div>
-  </div></div>`).join(''):`<div class="card"><p style="margin:0">${bigF==='go'?'按现在的条件没找到合适的。可以去设置里放宽一点，或者点“全部”看看。':'没有搜到，换个词试试。'}</p></div>`;
+  </div></div>`).join(''):`<div class="card"><p style="margin:0">${bigF==='go'?'按现在的条件没找到合适的。可以去「个人信息」里放宽一点，或者点“全部”看看。':'没有搜到，换个词试试。'}</p></div>`;
   $('#bigMore').hidden=L.length<=bigN;
 }
 $('#bigQ').addEventListener('input',()=>{bigN=30;renderBig()});
@@ -599,24 +798,79 @@ $('#bigList').addEventListener('click',e=>{
   if(b.dataset.act==='bigdid'&&!r.done){r.done=true;add(1);renderBig()}
 });
 
-/* ---------- 设置 ---------- */
+/* ---------- 个人信息 ---------- */
+function renderDirs(){
+  const q=$('#dirQ').value.trim().toLowerCase();
+  const hitD=(d,ks)=>!q||d.toLowerCase().includes(q)||ks.some(k=>k.toLowerCase().includes(q));
+  const btn=(d,c)=>`<button data-d="${esc(d)}" class="${c||''}" aria-pressed="${S.dirs.includes(d)}">${esc(d)}</button>`;
+  const groups=[...CONFIG.dirGroups,{name:'我自己加的',dirs:S.customDirs,custom:true}];
+  let html='',any=false;
+  for(const g of groups){
+    const ds=Object.entries(g.dirs).filter(([d,ks])=>hitD(d,ks));
+    if(!ds.length)continue;any=true;
+    html+=`<div class="dirgroup">${esc(g.name)}</div><div class="dirs">${ds.map(([d])=>btn(d,g.custom?'custom':'')).join('')}</div>`;
+  }
+  const raw=$('#dirQ').value.trim();
+  if(raw&&!DIRS()[raw])html+=`<p class="hint" style="margin:12px 0 0">${any?'没有正好叫这个的？':'没找到这个方向。'}<button type="button" class="btn sm" data-adddir="${esc(raw)}">把「${esc(raw)}」加成我的方向</button></p>`;
+  $('#dirs').innerHTML=html;
+}
+function fillGrades(){
+  const edu=W('edu')||'本科',gs=GRADES[edu]||GRADES['本科'];
+  if(S.want.grade&&!gs.includes(S.want.grade))S.want.grade='';
+  $('#w-grade').innerHTML='<option value="">选年级</option>'+gs.map(g=>`<option${g===S.want.grade?' selected':''}>${g}</option>`).join('');
+}
+function renderResumeSkills(){
+  const h=[...mySkills()].filter(n=>SKILLS.some(x=>x[0]===n));
+  $('#resumeSkills').innerHTML=h.length?'从简历、技能和专业里认出你会：<br>'+h.map(n=>`<span class="skilltag">${esc(n)}</span>`).join(''):'<span class="hint">还没认出技能。导入简历或在下面填“我会的技能”后，这里会列出来。</span>';
+}
 function fillSet(){
-  $('#dirs').innerHTML=Object.keys(CONFIG.dirs).map(d=>`<button data-d="${esc(d)}" aria-pressed="${S.dirs.includes(d)}">${esc(d)}</button>`).join('');
-  document.querySelectorAll('[data-w]').forEach(el=>el.value=S.want[el.dataset.w]??'');
-  ['school','major','start','hl'].forEach(k=>$('#'+k).value=S[k]||'');$('#goalIn').value=S.goal||'';
+  renderDirs();
+  document.querySelectorAll('[data-w]').forEach(el=>{if(el.id!=='w-grade')el.value=S.want[el.dataset.w]??''});
+  fillGrades();
+  ['school','major','start','hl','resume'].forEach(k=>$('#'+k).value=S[k]||'');$('#goalIn').value=S.goal||'';
+  renderResumeSkills();
 }
 let ft;function flash(){$('#saved').textContent='已经帮你存好了 ✓';clearTimeout(ft);ft=setTimeout(()=>$('#saved').textContent='',1800)}
-$('#dirs').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=b.dataset.d,i=S.dirs.indexOf(d);
+$('#dirQ').addEventListener('input',renderDirs);
+$('#dirs').addEventListener('click',e=>{
+  const a=e.target.closest('[data-adddir]');
+  if(a){const d=a.dataset.adddir;S.customDirs[d]=[d+'实习',d];if(!S.dirs.includes(d))S.dirs.push(d);$('#dirQ').value='';save();renderDirs();flash();return}
+  const b=e.target.closest('[data-d]');if(!b)return;const d=b.dataset.d,i=S.dirs.indexOf(d);
   i<0?S.dirs.push(d):S.dirs.splice(i,1);b.setAttribute('aria-pressed',i<0);save();flash()});
 $('#v-set').addEventListener('input',e=>{
+  if(e.target.id==='dirQ')return;
   const w=e.target.dataset.w;if(w)S.want[w]=e.target.value.trim();
-  ['school','major','start','hl'].forEach(k=>S[k]=$('#'+k).value.trim());
+  ['school','major','start','hl','resume'].forEach(k=>S[k]=$('#'+k).value.trim());
+  if(['resume','w-skills','major'].includes(e.target.id))renderResumeSkills();
   S.goal=Math.max(1,parseInt($('#goalIn').value)||CONFIG.defaultGoal);save();flash();renderCount();BIG=[];
 });
-$('#v-set').addEventListener('change',e=>{const w=e.target.dataset.w;if(w){S.want[w]=e.target.value.trim();save();flash()}});
+$('#v-set').addEventListener('change',e=>{const w=e.target.dataset.w;if(w){S.want[w]=e.target.value.trim();if(w==='edu')fillGrades();save();flash();BIG=[]}});
+/* 简历文件：txt 直接读；PDF 用 pdf.js（第一次用时从 jsDelivr 加载） */
+let pdfLib=null;const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
+function loadPdfJs(){
+  if(pdfLib)return Promise.resolve(pdfLib);
+  return new Promise((ok,bad)=>{const sc=document.createElement('script');sc.src=PDFJS+'build/pdf.min.js';
+    sc.onload=()=>{pdfLib=window.pdfjsLib;pdfLib.GlobalWorkerOptions.workerSrc=PDFJS+'build/pdf.worker.min.js';ok(pdfLib)};
+    sc.onerror=()=>bad(new Error('pdf.js 加载失败'));document.head.appendChild(sc)});
+}
+$('#resumeFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;const msg=$('#resumeMsg');
+  try{
+    let text='';
+    if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){
+      msg.textContent='正在读 PDF……';
+      const lib=await loadPdfJs(),doc=await lib.getDocument({data:await f.arrayBuffer(),cMapUrl:PDFJS+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS+'standard_fonts/'}).promise;
+      for(let i=1;i<=doc.numPages;i++){const c=await (await doc.getPage(i)).getTextContent();text+=c.items.map(x=>x.str+(x.hasEOL?'\n':'')).join('')+'\n'}
+    }else text=await f.text();
+    text=text.replace(/[ \t]+\n/g,'\n').trim();
+    if(text.length<20){msg.textContent='没读出文字（可能是图片版 PDF），请直接复制简历文字粘进来。';return}
+    $('#resume').value=S.resume=text;save();flash();renderResumeSkills();msg.textContent=`读好了：${f.name}，可以在上面改。`;
+  }catch(err){msg.textContent='读不了这个文件，请直接复制简历文字粘进来。'}
+  e.target.value='';
+});
 $('#fillWords').addEventListener('click',()=>{
   if(!S.dirs.length){$('#saved').textContent='先在最上面选几个方向哦';return}
-  const set=new Set();S.dirs.forEach(d=>{d.split('/').forEach(x=>set.add(x.trim()));(CONFIG.dirs[d]||[]).forEach(k=>set.add(k.replace(/实习生?$/,'')))});
+  const D=DIRS(),set=new Set();S.dirs.forEach(d=>{d.split('/').forEach(x=>set.add(x.trim()));(D[d]||[]).forEach(k=>set.add(k.replace(/实习生?$/,'')))});
   S.want.words=[...set].filter(x=>x.length>=2).join(',');$('#w-words').value=S.want.words;save();flash()});
 
 /* ---------- 页签 ---------- */
