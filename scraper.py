@@ -1,13 +1,17 @@
 """
-抓大厂岗位.py —— 从大公司校招官网抓实习岗位，写进 海投助手.html
+scraper.py —— 从大公司校招官网抓实习岗位，存到 data/jobs.json
 
-用法（把这个文件和 海投助手.html 放在同一个文件夹）：
-    python3 抓大厂岗位.py
-或者：
-    uv run 抓大厂岗位.py
+用法（在仓库根目录）：
+    python3 scraper.py           只更新 data/jobs.json（GitHub Actions 每天跑的就是这个）
+    python3 scraper.py --embed   同时把数据写进 MAA.html 当离线兜底，再发给朋友
 
-跑完后 海投助手.html 里的「大厂岗位」页就会显示最新岗位。
+MAA.html 打开时会先去网上读 data/jobs.json 的最新版，读不到才用文件里自带的那份。
+某一家抓取失败时，沿用这一家上一次的岗位，不会清空。
 只用 Python 自带的库，不用装任何东西。
+
+加新来源：照着 fetch_meituan 写一个函数，返回
+    [{"co": 公司, "title": 岗位名, "city": [城市...], "text": 描述, "url": 投递链接}, ...]
+再加进下面的 SOURCES。
 """
 
 import json
@@ -15,10 +19,12 @@ import re
 import sys
 import time
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-HTML_FILE = Path(__file__).with_name("MAA.html")
+ROOT = Path(__file__).resolve().parent
+HTML_FILE = ROOT / "MAA.html"
+DATA_FILE = ROOT / "data" / "jobs.json"
 TEXT_LIMIT = 900   # 每个岗位保留多少字的描述（太长会让网页文件变大）
 PAUSE = 0.4        # 每次请求之间停多久（秒），别太快，对官网友好一点
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
@@ -151,33 +157,56 @@ def fetch_kuaishou():
 SOURCES = [("美团", fetch_meituan), ("腾讯", fetch_tencent), ("快手", fetch_kuaishou)]
 
 
-def main():
-    if not HTML_FILE.exists():
-        sys.exit(f"找不到 {HTML_FILE.name}，请把这个程序和它放在同一个文件夹。")
-    all_jobs, report = [], []
-    for name, fn in SOURCES:
-        print(f"正在抓 {name}……")
-        try:
-            got = fn()
-            all_jobs += got
-            report.append(f"{name} {len(got)} 个")
-            print(f"  {name}：{len(got)} 个实习岗位")
-        except Exception as e:
-            report.append(f"{name} 失败")
-            print(f"  {name} 抓取失败：{e}（官网可能改版了，其他公司照常写入）")
-    if not all_jobs:
-        sys.exit("一个岗位都没抓到，网页没有改动。检查一下网络再试。")
+def load_previous():
+    try:
+        return json.loads(DATA_FILE.read_text(encoding="utf-8")).get("jobs", [])
+    except Exception:
+        return []
 
-    payload = {"updated": datetime.now().strftime("%Y-%m-%d %H:%M"), "report": "、".join(report), "jobs": all_jobs}
+
+def embed(payload):
     data = json.dumps(payload, ensure_ascii=False).replace("<", "\\u003c")
     html = HTML_FILE.read_text(encoding="utf-8")
     new, n = re.subn(r"/\*JOBS_START\*/.*?/\*JOBS_END\*/",
                      lambda m: "/*JOBS_START*/" + data + "/*JOBS_END*/", html, flags=re.S)
     if n != 1:
-        sys.exit("网页里没找到岗位数据的位置（JOBS_START），是不是用了旧版的 海投助手.html？")
+        sys.exit("MAA.html 里没找到岗位数据的位置（JOBS_START）。")
     HTML_FILE.write_text(new, encoding="utf-8")
-    print(f"\n完成！一共 {len(all_jobs)} 个岗位已写进 {HTML_FILE.name}（{payload['updated']}）。")
-    print("把这个 html 文件发给朋友就行。")
+    print(f"已写进 {HTML_FILE.name}（离线兜底用）。")
+
+
+def main(sources=None):
+    sources = sources or SOURCES
+    previous = load_previous()
+    all_jobs, report, fresh = [], [], 0
+    for name, fn in sources:
+        print(f"正在抓 {name}……")
+        try:
+            got = fn()
+            if not got:
+                raise RuntimeError("返回了 0 个岗位")
+            all_jobs += got
+            fresh += 1
+            report.append(f"{name} {len(got)} 个")
+            print(f"  {name}：{len(got)} 个实习岗位")
+        except Exception as e:
+            old = [j for j in previous if j.get("co") == name]
+            all_jobs += old
+            report.append(f"{name} 失败，沿用上次 {len(old)} 个")
+            print(f"  {name} 抓取失败：{e}（沿用上次的 {len(old)} 个）")
+    if not fresh:
+        sys.exit("一家都没抓到，数据文件没有改动。")
+
+    payload = {"updated": datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M"),
+               "report": "、".join(report), "jobs": all_jobs}
+    DATA_FILE.parent.mkdir(exist_ok=True)
+    # 一个岗位一行：git 里看改动时能看出哪几个岗位变了
+    lines = ",\n".join(json.dumps(j, ensure_ascii=False) for j in all_jobs)
+    head = json.dumps({"updated": payload["updated"], "report": payload["report"]}, ensure_ascii=False)[:-1]
+    DATA_FILE.write_text(head + ', "jobs": [\n' + lines + "\n]}\n", encoding="utf-8")
+    print(f"\n完成！一共 {len(all_jobs)} 个岗位，已存到 data/jobs.json（北京时间 {payload['updated']}）。")
+    if "--embed" in sys.argv:
+        embed(payload)
 
 
 if __name__ == "__main__":

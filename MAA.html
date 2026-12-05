@@ -112,14 +112,22 @@ const CONFIG = {
   // 10. 疑似骗局词：出现一定跳过（保护用，不在设置里显示）
   scam: ['押金', '培训费', '保证金', '刷单', '垫付', '先交', '交钱', '办卡', '贷款', '入职费', '服装费'],
 
-  // 11. 能认出的城市
+  // 11. 最新岗位数据从哪读（按顺序试，都读不到就用文件里自带的那份）
+  //     GitHub Actions 每天北京时间 6:47 左右更新 data/jobs.json
+  dataUrls: [
+    'https://cdn.jsdelivr.net/gh/0palii/Mass_Apply@main/data/jobs.json',
+    'https://raw.githubusercontent.com/0palii/Mass_Apply/main/data/jobs.json'
+  ],
+
+  // 12. 能认出的城市
   cities: ['北京','上海','广州','深圳','杭州','南京','苏州','成都','武汉','西安','重庆','天津','长沙','郑州','青岛','厦门','合肥','宁波','济南','福州','无锡','大连','沈阳','东莞','佛山','珠海','昆明','哈尔滨','石家庄','南昌','徐州','香港','长春','太原','南宁','贵阳','兰州','海口','温州','常州','南通','嘉兴','绍兴','金华','泉州','惠州','中山']
 };
 /* ============================ 改到这里为止 ============================ */
 </script>
 <script>
-/* 大厂岗位数据：由「抓大厂岗位.py」自动写入，不要手动改 */
-const JOBS = /*JOBS_START*/{"updated":"","report":"","jobs":[]}/*JOBS_END*/;
+/* 大厂岗位离线兜底数据：由 python3 scraper.py --embed 写入，不要手动改。
+   网页打开时会先去 CONFIG.dataUrls 读最新版，读不到才用这份。 */
+let JOBS = /*JOBS_START*/{"updated":"","report":"","jobs":[]}/*JOBS_END*/;
 </script>
 </head>
 <body>
@@ -541,20 +549,35 @@ $('#result').addEventListener('click',e=>{
 });
 
 /* ---------- 大厂岗位 ---------- */
-let BIG=[],bigF='go',bigN=30;
+let BIG=[],bigF='go',bigN=30,bigSrc='file',bigLoading=true;
+async function loadRemote(){
+  for(const u of CONFIG.dataUrls||[]){
+    try{
+      const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),8000);
+      const r=await fetch(u+'?t='+Date.now().toString().slice(0,-5),{signal:ctl.signal,cache:'no-store'});clearTimeout(t);
+      if(!r.ok)continue;
+      const d=await r.json();
+      if(!d||!Array.isArray(d.jobs)||!d.jobs.length)continue;
+      if(String(d.updated||'')>=String(JOBS.updated||'')){JOBS=d;bigSrc='net'}
+      break;
+    }catch(e){}
+  }
+  bigLoading=false;BIG=[];
+  if(!$('#v-big').hidden)renderBig();
+}
 function bigCompute(){
   BIG=JOBS.jobs.map((j,i)=>{const r=check(j.title+'\n工作地点：'+j.city.join(' ')+'\n'+j.text);r.title=j.title;r.pos=j.title.replace(/（.*?）$/,'');return Object.assign(r,{j,i})});
 }
 function renderBig(){
   const n=JOBS.jobs.length;
-  if(!n){$('#bigInfo').innerHTML='这里还没有岗位数据。需要先运行一次「抓大厂岗位.py」，它会把美团、腾讯、快手官网的实习岗位写进这个网页。';$('#bigList').innerHTML='';$('#bigF').innerHTML='';$('#bigCo').innerHTML='';$('#bigMore').hidden=true;return}
+  if(!n){$('#bigInfo').textContent=bigLoading?'正在读取最新岗位，稍等几秒……':'暂时读不到岗位数据。连上网再打开这个页面试试；还不行的话告诉做这个网页的人。';$('#bigList').innerHTML='';$('#bigF').innerHTML='';$('#bigCo').innerHTML='';$('#bigMore').hidden=true;return}
   if(!BIG.length)bigCompute();
   const cos=[...new Set(JOBS.jobs.map(j=>j.co))];
   if(!$('#bigCo').options.length)$('#bigCo').innerHTML='<option value="">全部公司</option>'+cos.map(c=>`<option>${esc(c)}</option>`).join('');
   const co=$('#bigCo').value,q=$('#bigQ').value.trim().toLowerCase();
   let L=BIG.filter(r=>(!co||r.j.co===co)&&(!q||(r.j.title+r.j.text).toLowerCase().includes(q)));
   const go=L.filter(r=>r.ok).length;
-  $('#bigInfo').textContent=`数据更新于 ${JOBS.updated}（${JOBS.report}）。按你在设置里填的“我要的”筛过，对上越多排越前。`;
+  $('#bigInfo').textContent=`数据更新于北京时间 ${JOBS.updated}（${JOBS.report}）${bigSrc==='net'?'':'，这是网页自带的旧数据，联网后会自动换成最新的'}。按你在设置里填的“我要的”筛过，对上越多排越前。`;
   $('#bigF').innerHTML=`<button class="btn sm ${bigF==='go'?'':'ghost'}" data-bf="go">适合你的 ${go}</button><button class="btn sm ${bigF==='all'?'':'ghost'}" data-bf="all">全部 ${L.length}</button>`;
   if(bigF==='go')L=L.filter(r=>r.ok);
   L.sort((a,b)=>(b.ok-a.ok)||(b.score-a.score)||(a.i-b.i));
@@ -606,7 +629,7 @@ function show(t){
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)show(b.dataset.t)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(b){e.preventDefault();show(b.dataset.goto);window.scrollTo({top:0})}});
 
-fillSet();renderCount();show(S.dirs.length?'go':'set');
+fillSet();renderCount();show(S.dirs.length?'go':'set');loadRemote();
 }
 </script>
 </body>
